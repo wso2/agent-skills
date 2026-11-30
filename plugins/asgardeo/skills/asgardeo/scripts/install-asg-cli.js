@@ -33,7 +33,7 @@
 // install. The installer's output, including its one-line summary, is its own.
 //
 // Env, passed straight through to the installer:
-//   ASG_VERSION       a release tag to install instead of the newest, e.g. asg-v0.5.0;
+//   ASG_VERSION       a release tag to install instead of the newest, e.g. asg-v0.6.0;
 //                     setting it also skips the version check above
 //   ASG_PRERELEASE    "true" to include release candidates
 //   ASG_INSTALL_DIR   where to put the binary (default ~/.local/bin;
@@ -52,8 +52,10 @@ const { spawnSync } = require('node:child_process');
 const DEFAULT_BASE = 'https://raw.githubusercontent.com/wso2/wso2-cli/release/asgardeo-cli/scripts';
 const TIMEOUT_MS = 60_000;
 const IS_WIN = process.platform === 'win32';
-// The oldest asg this skill's commands are written against.
-const MIN_VERSION = '0.5.0';
+// The oldest asg this skill supports. Raise it when users should move to a newer
+// release, together with the number in Gate 1 of SKILL.md, AGENTS.md and
+// CLAUDE.md.
+const MIN_VERSION = '0.6.0';
 
 // findAsg returns the absolute path of the asg a shell would run, looking only
 // in absolute PATH directories other than the current directory. Spawning a bare
@@ -141,12 +143,22 @@ async function main() {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 
-  // An older asg elsewhere on PATH, such as one copied to /usr/local/bin by
-  // hand, still answers to `asg` in this shell and hides the new install.
+  // After a successful install, `asg` can still be too old for two reasons: an
+  // older copy earlier on PATH (one copied to /usr/local/bin by hand, say) still
+  // answers to `asg`, or the newest published release is itself older than
+  // MIN_VERSION. Say which, since the fixes differ.
   if (process.exitCode === 0 && !process.env.ASG_INSTALL_DIR) {
     const current = installedVersion();
     if (current && !atLeast(current)) {
-      console.log(`Note: \`asg\` on PATH still reports ${current.text}. An older copy earlier on PATH is hiding the new install; remove it, or put the installer's directory first on PATH.`);
+      const installed = IS_WIN
+        ? path.join(process.env.LOCALAPPDATA || '', 'Programs', 'asg', 'asg.exe')
+        : path.join(os.homedir(), '.local', 'bin', 'asg');
+      if (findAsg() === installed) {
+        console.log(`Note: the newest published asg release is ${current.text}, but this skill needs ${MIN_VERSION} or newer. It has not been released yet.`);
+      } else {
+        console.log(`Note: \`asg\` on PATH still reports ${current.text}. An older copy earlier on PATH is hiding the new install; remove it, or put the installer's directory first on PATH.`);
+      }
+      process.exitCode = 1;
     }
   }
 }

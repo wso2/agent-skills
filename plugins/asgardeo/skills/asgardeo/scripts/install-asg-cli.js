@@ -81,8 +81,8 @@ function findAsg() {
 }
 
 // installedVersion returns the version the asg on PATH reports, or null when
-// there is none or it cannot say. Builds before 0.5.0 have no --version, so an
-// older install reads as null and is upgraded.
+// there is none or it cannot say. A build that cannot report its version reads
+// as null and is upgraded.
 function installedVersion() {
   const asg = findAsg();
   if (!asg) return null;

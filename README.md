@@ -11,6 +11,7 @@ Official Agent skills for building and managing with WSO2 products.
 | [asgardeo](./plugins/asgardeo/README.md) | Add login and role-based access to apps, give AI agents an identity, and secure MCP servers with Asgardeo via the `asg` CLI |
 | [integrator](./plugins/integrator/README.md) | Build integrations, automations, and services with WSO2 Integrator; includes the Ballerina skill that writes, runs, and tests the code |
 | [healthcare](./plugins/healthcare/README.md) | Write services and integrations in Ballerina for healthcare applications, including HL7v2 and FHIR support |
+| [wso2-cli](./plugins/wso2-cli/README.md) | Create, build, deploy and inspect integrations and AI agents on WSO2 Cloud, and deploy WSO2 Cloud samples, via the `ws` CLI |
 
 ## Installation
 
@@ -41,6 +42,7 @@ Install a plugin:
 /plugin install asgardeo@wso2-agent-skills
 /plugin install integrator@wso2-agent-skills
 /plugin install healthcare@wso2-agent-skills
+/plugin install wso2-cli@wso2-agent-skills
 ```
 
 `integrator` brings the Ballerina skill with it: installing `integrator` installs it automatically.
@@ -63,6 +65,7 @@ codex plugin add agent-manager@wso2-agent-skills
 codex plugin add asgardeo@wso2-agent-skills
 codex plugin add healthcare@wso2-agent-skills
 codex plugin add integrator@wso2-agent-skills
+codex plugin add wso2-cli@wso2-agent-skills
 ```
 
 ## Development

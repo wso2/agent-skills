@@ -30,7 +30,7 @@ A step that is not done is in one of four states:
   part only when the user asks.
 
 When every Done when holds, tell the user the sample is already deployed in the project, naming its parts,
-then run the sample's last step anyway: one chat message, and show the reply. A second copy goes in another
+then check the deployed agent (below). A second copy goes in another
 project, with other names.
 
 ## Run it
@@ -50,7 +50,6 @@ do not map by name:
 | Wait until the MCP proxy is `Deployed` | Poll `ws am mcp-proxy list --integration <integration>` |
 | Attach an MCP proxy / LLM provider with configuration name `<NAME>` | `ws am agent mcp create` / `ws am agent llm create` with `--name <NAME>` |
 | Check the agent's environment has a variable | The `variables` field of the attach result, or of `ws am agent llm show` |
-| Send the agent a chat message | `ws am agent chat <agent> --message "<text>"` |
 | Show the architecture diagram | Give the user the diagram's GitHub URL |
 
 The reads behind each Done when:
@@ -65,5 +64,9 @@ The reads behind each Done when:
 | The MCP proxy is `Deployed` | `ws am mcp-proxy list --integration <integration>` |
 | The agent has its MCP and LLM bindings | `ws am agent mcp list <agent>`, `ws am agent llm list <agent>` |
 
-When the sample is done, show the user the chat reply and the `ws am agent chat` command from `next`, so
-they can keep chatting.
+## Check the deployed agent
+
+When `AGENTS.md` ends by giving the user a question to ask the deployed agent, ask it yourself first:
+`ws am agent chat <agent> --message "<question>"`. Show the user the reply, then give them the
+`ws am agent chat` command from `next`, so they can keep chatting. If the chat fails, tell the user, and
+read `ws am agent deployment show <agent>` before you try anything else.

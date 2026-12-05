@@ -3,10 +3,12 @@
 ## Find the sample
 
 1. Fetch `https://raw.githubusercontent.com/wso2/cloud-samples/master/README.md`. Its table lists every
-   sample with what it shows. Offer the rows to the user, or pick the one they named.
-2. Fetch the sample's `AGENTS.md` from the same place: `.../master/<folder>/AGENTS.md`.
-3. Give the user `AGENTS.md`'s opening message and diagram now: they come before any platform call for the
-   sample, the resume reads below included.
+   sample with what it shows.
+2. When the user named a sample, use its row. Otherwise make the offer: one sentence naming the table's
+   samples (a table of one row too), then end your turn and wait for the user's answer.
+3. Fetch the sample's `AGENTS.md` from the same place: `.../master/<folder>/AGENTS.md`.
+4. Your next message is `AGENTS.md`'s opening message, with the project filled in, then the diagram's GitHub
+   URL. The checks and the resume reads below come after it.
 
 ## Resume from the platform
 

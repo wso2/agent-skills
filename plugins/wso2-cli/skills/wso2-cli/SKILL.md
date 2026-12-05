@@ -43,8 +43,9 @@ You run single `ws` commands. Integration is `ws intg`, Agent Management is `ws 
   project. Name it by the `id` its create (or `ws intg integration list`) returned in every later command.
 - **Waiting.** Commands that start work (`build run`, `deploy`) take `--wait`; use it. Reads never wait:
   while a read reports work in progress, its `next` repeats the same read. An agent's build takes about
-  7 minutes and its deploy about 4, so wait 60 to 120 seconds between reads. On a failed state, stop and show
-  the user the reason.
+  7 minutes and its deploy about 4, so wait 60 to 120 seconds between reads. Wait with one plain command,
+  `sleep 90; ws <read> --output json --no-input`, and read its result before the next: a shell loop or a
+  background watcher over `ws` asks the user to approve it. On a failed state, stop and show the user the reason.
 - **Bindings take effect on the next deploy.** After you link a configurable, or attach an MCP proxy or LLM
   provider to an agent, deploy that integration or agent again. `needsDeploy` on the read says when one is
   still due.

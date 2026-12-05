@@ -39,6 +39,8 @@ You run single `ws` commands. Integration is `ws intg`, Agent Management is `ws 
 - **Lifecycle.** Creating an integration starts its first build, and creating an agent starts its first build
   and deploy. Wait for those (`ws intg integration build list`, `ws am agent deployment show`), then deploy the
   integration.
+- **Integration ids.** An integration's `id` is unique in the organization; its name is unique only in its
+  project. Name it by the `id` its create (or `ws intg integration list`) returned in every later command.
 - **Waiting.** Commands that start work (`build run`, `deploy`) take `--wait`; use it. Reads never wait:
   while a read reports work in progress, its `next` repeats the same read. An agent's build takes about
   7 minutes and its deploy about 4, so wait 60 to 120 seconds between reads. On a failed state, stop and show

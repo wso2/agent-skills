@@ -14,7 +14,8 @@ You run single `ws` commands. Integration is `ws intg`, Agent Management is `ws 
 ## The CLI documents itself
 
 - `ws help <product> --output json` is the source of truth for commands, flags, examples and the fields each
-  result carries. Read it for the product you are about to use; it never goes stale against this skill.
+  result carries. Read it for the command you are about to run, `ws help <product> <command> --output json`;
+  it never goes stale against this skill.
   The root form (`ws help --output json`) is large; read it only to find which products exist.
 - Run every command except `ws login` with `--output json --no-input`. A result's `next` names the command that
   comes next, with real values: run it, or tell the user why not.
@@ -35,8 +36,9 @@ You run single `ws` commands. Integration is `ws intg`, Agent Management is `ws 
 
 ## How WSO2 Cloud behaves
 
-- **Lifecycle.** An integration is created, built, then deployed. An agent's first build and deploy start
-  on their own when it is created.
+- **Lifecycle.** Creating an integration starts its first build, and creating an agent starts its first build
+  and deploy. Wait for those (`ws intg integration build list`, `ws am agent deployment show`), then deploy the
+  integration.
 - **Waiting.** Commands that start work (`build run`, `deploy`) take `--wait`; use it. Reads never wait:
   while a read reports work in progress, its `next` repeats the same read. An agent's build takes about
   7 minutes and its deploy about 4, so wait 60 to 120 seconds between reads. On a failed state, stop and show

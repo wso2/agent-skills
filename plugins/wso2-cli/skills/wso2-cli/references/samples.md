@@ -5,6 +5,8 @@
 1. Fetch `https://raw.githubusercontent.com/wso2/cloud-samples/master/README.md`. Its table lists every
    sample with what it shows. Offer the rows to the user, or pick the one they named.
 2. Fetch the sample's `AGENTS.md` from the same place: `.../master/<folder>/AGENTS.md`.
+3. Give the user `AGENTS.md`'s opening message and diagram now: they come before any platform call for the
+   sample, the resume reads below included.
 
 ## Resume from the platform
 

@@ -56,7 +56,7 @@ LLM provider must be created, give the user this pair with every value filled in
 
 ```sh
 export WSO2_AM_LLM_API_KEY=<your-api-key>
-ws am llm-provider create <name> --template <template> --api-key-env-var WSO2_AM_LLM_API_KEY
+ws am llm-provider create <name> --template <template> --api-key-variable WSO2_AM_LLM_API_KEY
 ```
 
 Add `--gateway <gateway>` only when `ws am gateway list` shows more than one egress gateway in the agent's

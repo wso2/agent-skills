@@ -13,7 +13,8 @@ Read these files whole, with `curl -fsSL <url>`: a fetch tool that summarizes dr
 3. Read the sample's `AGENTS.md` from the same place: `.../master/<folder>/AGENTS.md`.
 4. Write `AGENTS.md`'s opening message to the user as reply text, with the project filled in, then the
    diagram's GitHub URL on `master`. A thought does not reach the user: the text does. Write it before the
-   checks and the resume reads below, in the same turn.
+   checks and the resume reads below, in the same turn. Once the project is known, the first reply text you
+   write about the sample starts with the opening message.
 
 ## Resume from the platform
 
@@ -53,7 +54,7 @@ do not map by name:
 | Action in `AGENTS.md` | What you run |
 | --- | --- |
 | Check a product is available to the organization | `ws <product> status` |
-| Check a name is free in the project | `ws intg integration list`, `ws am agent list` |
+| Check a name is free in the project | `ws intg integration list`, `ws am agent list`. An agent name is unique in the organization, and no read covers every project, so an empty list does not make it free: `ws am agent create` says so when it is taken |
 | Have the user add an LLM provider without the key passing through you | The pair in the skill's "Secrets stay with the user" |
 | Wait until the agent's first deploy is done | Poll `ws am agent deployment show <agent>` until `state` is `running` |
 | Wait until the MCP proxy is `Deployed` | Poll `ws am mcp-proxy list --integration <integration>` |

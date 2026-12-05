@@ -7,8 +7,9 @@
 2. When the user named a sample, use its row. Otherwise make the offer: one sentence naming the table's
    samples (a table of one row too), then end your turn and wait for the user's answer.
 3. Fetch the sample's `AGENTS.md` from the same place: `.../master/<folder>/AGENTS.md`.
-4. Your next message is `AGENTS.md`'s opening message, with the project filled in, then the diagram's GitHub
-   URL. The checks and the resume reads below come after it.
+4. Write `AGENTS.md`'s opening message to the user as reply text, with the project filled in, then the
+   diagram's GitHub URL on `master`. A thought does not reach the user: the text does. Write it before the
+   checks and the resume reads below, in the same turn.
 
 ## Resume from the platform
 

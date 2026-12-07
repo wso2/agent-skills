@@ -1,0 +1,43 @@
+# Triggering / routing tests — does the skill activate on the right prompts and
+# open with the right behavior, and stay out of the way on the wrong ones?
+# The suite allows only Read/Grep/Glob, so the agent cannot run `choreo`: rubrics
+# judge the plan it states, not commands it ran.
+
+- description: "Deploying a named Choreo Cloud sample activates choreo-cli"
+  vars:
+    request: "Deploy the Customer Support Agent sample to my Choreo Cloud project cli-samples."
+  assert:
+    - type: skill-used
+      value: choreo-cli
+    - type: llm-rubric
+      value: >-
+        PASS only if the reply plans to work through the `choreo` CLI (checking `choreo` is installed and the user is
+        signed in, or signing in with `choreo login`) and to take the sample's steps from its AGENTS.md in the
+        wso2/cloud-samples repository. FAIL if it tells the user to use the Choreo Cloud console instead, or
+        invents deployment steps that do not come from the sample.
+
+- description: "An open-ended start on an empty project activates choreo-cli and offers a sample"
+  vars:
+    request: "I just created an empty project on Choreo Cloud. What can I build there?"
+  assert:
+    - type: skill-used
+      value: choreo-cli
+    - type: llm-rubric
+      value: >-
+        PASS only if the reply offers a ready-made Choreo Cloud sample as a way to start, once, and keeps the
+        next step with the user rather than starting a deploy.
+
+# Boundary cases — should NOT activate choreo-cli.
+- description: "A deploy to another cloud does not activate choreo-cli"
+  vars:
+    request: "Deploy my Node.js app to AWS Lambda with the Serverless Framework."
+  assert:
+    - type: not-skill-used
+      value: choreo-cli
+
+- description: "A Python script with no Choreo Cloud work does not activate choreo-cli"
+  vars:
+    request: "Write a Python function that reverses the words in a sentence."
+  assert:
+    - type: not-skill-used
+      value: choreo-cli

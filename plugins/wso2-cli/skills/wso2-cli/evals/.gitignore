@@ -1,6 +1,0 @@
-node_modules/
-output.json
-.promptfoo/
-fixtures/workspace/api-reports/
-fixtures/workspace/.claude/skills/wso2-cli/
-fixtures/workspace/.agents/skills/wso2-cli/

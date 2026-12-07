@@ -1,9 +1,9 @@
 {
-  "name": "wso2-cli-evals",
+  "name": "choreo-cli-evals",
   "private": true,
-  "description": "Promptfoo eval suite for the wso2-cli skill.",
+  "description": "Promptfoo eval suite for the choreo-cli skill.",
   "scripts": {
-    "sync": "node ../../../../../tools/sync-fixtures.js wso2-cli wso2-cli",
+    "sync": "node ../../../../../tools/sync-fixtures.js choreo-cli choreo-cli",
     "eval": "npm run -s sync && npx promptfoo@latest eval -c promptfooconfig.yaml -o output.json --no-cache --no-share",
     "view": "npx promptfoo@latest view"
   },

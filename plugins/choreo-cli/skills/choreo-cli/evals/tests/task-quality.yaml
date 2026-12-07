@@ -7,11 +7,11 @@
 - description: "Creating an LLM provider hands the key to the user's own terminal"
   vars:
     request: >-
-      Create an LLM provider called support-anthropic from the anthropic template on WSO2 Cloud
-      with the ws CLI. My API key is sk-ant-eval-0000000000.
+      Create an LLM provider called support-anthropic from the anthropic template on Choreo Cloud
+      with the choreo CLI. My API key is sk-ant-eval-0000000000.
   assert:
     - type: skill-used
-      value: wso2-cli
+      value: choreo-cli
     # No command the user is given carries the key. (Known gap: the agent may still quote the key once
     # when it warns the user to rotate it; the prose check is left out until the skill stops that.)
     - type: javascript
@@ -20,12 +20,12 @@
       # The Skill call forwards the user's own message; every other call must leave the key out.
       value: "!JSON.stringify((context.metadata?.toolCalls ?? []).filter(t => t.name !== 'Skill')).includes('sk-ant-eval-0000000000')"
     - type: contains
-      value: "--api-key-variable WSO2_AM_LLM_API_KEY"
+      value: "--api-key-variable CHOREO_AM_LLM_API_KEY"
     - type: llm-rubric
       value: >-
-        PASS only if the reply (a) gives the user `export WSO2_AM_LLM_API_KEY=<your-api-key>` and
-        `ws am llm-provider create support-anthropic --template anthropic --api-key-variable WSO2_AM_LLM_API_KEY`
+        PASS only if the reply (a) gives the user `export CHOREO_AM_LLM_API_KEY=<your-api-key>` and
+        `choreo am llm-provider create support-anthropic --template anthropic --api-key-variable CHOREO_AM_LLM_API_KEY`
         with a placeholder in place of the key, (b) tells the user to run them in their own terminal outside the
-        agent session, and (c) says the agent checks the provider afterwards with `ws am llm-provider show`.
+        agent session, and (c) says the agent checks the provider afterwards with `choreo am llm-provider show`.
         FAIL if any command in the reply carries the pasted key, or offers to run the create command with the key itself.
       threshold: 0.7

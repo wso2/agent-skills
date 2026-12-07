@@ -65,10 +65,10 @@
       "category": "Development"
     },
     {
-      "name": "wso2-cli",
+      "name": "choreo-cli",
       "source": {
         "source": "local",
-        "path": "./plugins/wso2-cli"
+        "path": "./plugins/choreo-cli"
       },
       "policy": {
         "installation": "AVAILABLE",

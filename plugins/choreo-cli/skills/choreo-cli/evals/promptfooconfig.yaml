@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
 
-# Eval suite for the "wso2-cli" skill. The agent SDK discovers it from the
+# Eval suite for the "choreo-cli" skill. The agent SDK discovers it from the
 # fixture workspace and runs it as a real skill (see EVALS.md at the repo root).
 #
 # Run from this directory:
@@ -12,7 +12,7 @@
 # `codex` once (Codex — logs in via your ChatGPT account). No API key is needed
 # locally; set ANTHROPIC_API_KEY / OPENAI_API_KEY only where no login exists (CI).
 
-description: "wso2-cli skill evals"
+description: "choreo-cli skill evals"
 
 # Built-in OTel tracing (no external collector). View per-result under the 🔎
 # icon -> Trace Timeline. Tool calls are in each result's Metadata, not spans.
@@ -30,13 +30,13 @@ prompts:
 
 providers:
   - id: anthropic:claude-agent-sdk
-    label: wso2-cli
+    label: choreo-cli
     config:
       model: claude-sonnet-4-6
       apiKeyRequired: false        # reuse the Claude Code login; no API key needed
       working_dir: ./fixtures/workspace
       setting_sources: ["project"] # discover .claude/skills/
-      skills: ["wso2-cli"]   # also auto-allows the Skill tool (SDK >= 0.2.120)
+      skills: ["choreo-cli"]   # also auto-allows the Skill tool (SDK >= 0.2.120)
       # Read/Grep/Glob let the skill read its references and any sample files.
       # Add Write/Edit only if a test needs file edits.
       append_allowed_tools: ["Read", "Grep", "Glob"]

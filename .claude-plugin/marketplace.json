@@ -56,11 +56,11 @@
       "tags": ["wso2", "healthcare", "mirth", "ballerina", "hl7v2", "fhir"]
     },
     {
-      "name": "wso2-cli",
-      "source": "./plugins/wso2-cli",
-      "description": "Skill for WSO2 Cloud through the ws CLI — sign in, create, build, deploy and inspect integrations and AI agents, keep API keys with the user, and deploy WSO2 Cloud samples end to end.",
+      "name": "choreo-cli",
+      "source": "./plugins/choreo-cli",
+      "description": "Skill for Choreo Cloud through the choreo CLI — sign in, create, build, deploy and inspect integrations and AI agents, keep API keys with the user, and deploy Choreo Cloud samples end to end.",
       "category": "development",
-      "tags": ["wso2", "wso2-cloud", "ws", "ai-agents", "samples"]
+      "tags": ["wso2", "choreo", "choreo-cloud", "ai-agents", "samples"]
     }
   ]
 }

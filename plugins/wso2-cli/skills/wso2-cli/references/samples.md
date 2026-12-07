@@ -2,8 +2,8 @@
 
 ## Find the sample
 
-Read these files whole, with `curl -fsSL <url>`: a fetch tool that summarizes drops the exact words
-`AGENTS.md` gives you to say.
+Read these files whole, with `curl -fsSL <url>`: a fetch tool that summarizes drops the exact names,
+paths and **Done when** lines the steps rely on.
 
 1. Read `https://raw.githubusercontent.com/wso2/cloud-samples/master/README.md`. Its table lists every
    sample with what it shows.
@@ -11,10 +11,7 @@ Read these files whole, with `curl -fsSL <url>`: a fetch tool that summarizes dr
    samples and what each shows (a table of one row too), then end your turn and wait for the user's answer.
    What a sample needs comes from its `AGENTS.md`, after the user says yes.
 3. Read the sample's `AGENTS.md` from the same place: `.../master/<folder>/AGENTS.md`.
-4. Write `AGENTS.md`'s opening message to the user as reply text, with the project filled in, then the
-   diagram's GitHub URL on `master`. A thought does not reach the user: the text does. Write it before the
-   checks and the resume reads below, in the same turn. Once the project is known, the first reply text you
-   write about the sample starts with the opening message.
+4. Before you create anything, follow `AGENTS.md`'s **Then tell the user what you build, and wait**.
 
 ## Resume from the platform
 

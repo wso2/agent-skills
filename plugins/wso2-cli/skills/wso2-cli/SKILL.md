@@ -22,6 +22,12 @@ You run single `ws` commands. Integration is `ws intg`, Agent Management is `ws 
 - A refusal carries a code and a recovery command. Follow the recovery before you try another way.
 - A command that deletes asks for `--yes`. Ask the user first, every time.
 
+## What the user sees
+
+Check each outcome with a `ws` read, and keep the check to yourself: tell the user what changed, not what the
+read returned. When a result carries `tryOutUrl`, give the user that link as the place to try what you made;
+otherwise, when it carries `consoleUrl`, give that link as the place to see it. Copy links only from results.
+
 ## Before the first command
 
 1. `ws version`. If `ws` is missing, give the user the install line from

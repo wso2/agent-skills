@@ -23,8 +23,10 @@ runtime builds from a subdirectory and derives the endpoints from the code; `doc
 - **An MCP integration** (`--type mcp-server`) serves Streamable HTTP at `/mcp` with `ballerina/mcp`. Agent
   Management publishes it as an MCP proxy on deploy.
 - **A downstream URL** is `configurable string <name>Url = "";`, linked by `choreo intg integration link create` for
-  another integration, or set as the default in source for an agent. A linked URL ends in `/`; join paths so either
-  form works.
+  another integration. An agent's URL is the configurable's default in source. A linked URL ends in `/`; join paths
+  so either form works.
+- **Calling an agent:** `POST <url>/chat` with `{message, session_id}`, the agent's key in an `X-API-Key` header,
+  read from a secret configurable.
 - **A secret** is a `configurable string` with no default, set by `choreo intg integration configurable update
   --secret-variable` after the first deploy.
 - Run `bal build` before the push only when `bal` is installed.
@@ -42,6 +44,6 @@ runtime builds from a subdirectory and derives the endpoints from the code; `doc
   as the SDK's own.
 - **MCP binding `<NAME>`** injects `<NAME>_URL` and `<NAME>_API_KEY`. Connect with Streamable HTTP and an `X-API-Key`
   header.
-- **An integration it calls** is reached through its public gateway URL with an `X-API-Key` header: an agent has no
-  route to the project's internal addresses.
+- **Integrations only through MCP.** An agent has no route to the project's internal addresses; it reaches an
+  integration as an MCP server through its MCP binding.
 - **Pin `wrapt==1.17.3`** when a dependency pulls wrapt 2: the platform's tracing can't use it.

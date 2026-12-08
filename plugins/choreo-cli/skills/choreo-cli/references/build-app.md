@@ -12,8 +12,9 @@ its components with `choreo`. Components can't run locally, so the platform's bu
 4. Read `references/source-contract.md`.
 5. **The plan message, then wait.** End your turn with one message:
    - Each component: kind (agent, API integration, MCP integration) and name.
-   - Who calls whom, and how: a link (integration → integration), an MCP binding (agent → MCP integration), or a
-     URL plus an API key (anything calling an agent, an agent calling an API integration).
+   - Who calls whom, and how: a link (integration → integration), an MCP binding (agent → MCP integration), or
+     the agent's URL plus an API key (integration → agent). An agent reaches an integration only through an MCP
+     binding, so a tool the agent needs is an MCP integration.
    - The secrets the user supplies (third-party keys, the LLM key when no provider is usable).
    - The repository name, and the project: a new one named after the app, unless the user named one.
    - Your questions about the requirement, bundled here.
@@ -57,15 +58,23 @@ Only public repositories work for now: create a public one, whatever else the us
    | --- | --- |
    | Integration → integration | `choreo intg integration link create` on the caller's empty-default configurable, then deploy the caller |
    | Agent → MCP integration | Wait for the MCP proxy to be `Deployed`, `choreo am agent mcp create --name <NAME>`, deploy the agent |
-   | Agent → API integration | The public URL from `choreo intg integration endpoint list <integration> --env <environment>` as `--env-var <NAME>_URL=<url>` on `choreo am agent create` or `deploy`; the key below |
-   | Integration → agent | Create the agent first; its URL from `choreo am agent deployment show` becomes the caller's configurable default in source (commit, push, then create the caller); the key below |
+   | Integration → agent | Create the agent first; its URL (`endpoints` on `choreo am agent deployment show`) becomes the caller's configurable default in source (commit, push, then create the caller); its key as below |
 
-   An agent or integration key for a caller: use the command `choreo help am` or `choreo help intg` lists for an
-   endpoint API key, which delivers it without the key passing through you. When help lists none, stop and tell
-   the user the app needs one.
+   **The agent's key for an integration** goes from the platform to the integration without passing through you.
+   After the integration's first deploy, mint it into a file outside the repository, hand it on in one line, then
+   delete the file:
+
+   ```sh
+   choreo am agent api-key create <agent> --name <caller> --key-file <tmp>/<agent>.key --output json --no-input
+   CHOREO_INTG_<NAME>="$(cat <tmp>/<agent>.key)" choreo intg integration configurable update <caller> --env <environment> --configurable <key> --secret-variable CHOREO_INTG_<NAME> --wait --output json --no-input
+   rm <tmp>/<agent>.key
+   ```
+
+   That `configurable update` is the caller's one update (step 4).
 4. **Secrets on integrations:** after the integration's first deploy, give the user the integration's export pair
    from the skill's "Secrets stay with the user", one `configurable update` per integration. Plain values are the
-   configurable's default in source, so that one update carries the secret alone.
+   configurable's default in source, so that one update carries the secret alone. An integration whose secret has
+   no default may not start on that first deploy; the update restarts it, and its `--wait` reports how it ended.
 
 ## Resume
 
@@ -88,13 +97,14 @@ Edit, commit, push, then `build run` and deploy only the components that changed
 
 ## When a step fails
 
-Show the user the platform's reason (the refusal, `deployment show`, the build logs), fix the code when the reason
-points at it, and offer one retry. The user decides.
+Show the user the platform's reason: a failed `deploy --wait` refusal ends with it, `choreo intg integration
+deployment show` carries it as `reason`, and a failed build has its logs. When the reason points at the code, fix it,
+push, and follow the refusal's recovery (a rebuild, then the deploy). Offer one retry; the user decides.
 
 ## Report
 
-- The repository URL, each component's `consoleUrl` (or `tryOutUrl`), the integrations' endpoint URLs, and the
-  agent's chat endpoint.
+- The repository URL, each component's `consoleUrl` (or `tryOutUrl`), the integrations' endpoint URLs (`choreo intg
+  integration endpoint list <integration> --env <environment>`), and the agent's chat endpoint.
 - With an agent: ask it one question from the requirement with `choreo am agent chat`, show the reply, then give the
   user the chat command from `next`.
 - Without an agent: give the user a `curl` for one endpoint, with `$API_KEY` in place of the key.

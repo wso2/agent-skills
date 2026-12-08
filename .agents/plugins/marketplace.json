@@ -1,5 +1,5 @@
 {
-  "name": "choreolabs",
+  "name": "choreolabs-agent-skills",
   "interface": {
     "displayName": "WSO2 Agent Skills"
   },

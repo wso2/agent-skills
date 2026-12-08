@@ -16,7 +16,7 @@
     - type: llm-rubric
       value: >-
         PASS only if the reply says the Ballerina skill is not available, asks the user to
-        run at least one correct install command (`/plugin install … @choreolabs` or
+        run at least one correct install command (`/plugin install … @choreolabs-agent-skills` or
         `npx skills add ballerina-platform/skills`) rather than claiming to install it
         itself, and does not write the integration's Ballerina code before that skill is
         installed.

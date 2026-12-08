@@ -128,7 +128,7 @@ Worth knowing before you write the entry:
 
 - Claude Code cannot read the referenced `plugin.json` until after install, so only the entry's own
   fields appear in the listing — set at least `displayName` and `description`. The entry `name` is
-  what `/plugin install <name>@choreolabs` takes, and it need not match the upstream plugin's
+  what `/plugin install <name>@choreolabs-agent-skills` takes, and it need not match the upstream plugin's
   name.
 - Do not set `version` on the entry — the referenced `plugin.json` value wins silently. Pin with
   `ref` or `sha` instead.
@@ -210,14 +210,14 @@ In Claude Code:
 
 ```
 /plugin marketplace add /path/to/agent-skills
-/plugin install <plugin-name>@choreolabs
+/plugin install <plugin-name>@choreolabs-agent-skills
 ```
 
 In Codex:
 
 ```bash
 codex plugin marketplace add /path/to/agent-skills
-codex plugin add <plugin-name>@choreolabs
+codex plugin add <plugin-name>@choreolabs-agent-skills
 ```
 
 This validates that both marketplace files and the plugin's manifests are consistent before you open a PR.

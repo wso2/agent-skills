@@ -1,0 +1,13 @@
+{
+  "name": "manage-agent-evals",
+  "private": true,
+  "description": "Promptfoo eval suite for the manage-agent skill.",
+  "scripts": {
+    "sync": "node ../../../../../tools/sync-fixtures.js agent-manager manage-agent",
+    "eval": "npm run -s sync && npx promptfoo@latest eval -c promptfooconfig.yaml -o output.json --no-cache --no-share",
+    "view": "npx promptfoo@latest view"
+  },
+  "dependencies": {
+    "@openai/codex-sdk": "^0.169.1"
+  }
+}

@@ -1,0 +1,6 @@
+node_modules/
+output.json
+.promptfoo/
+fixtures/workspace/api-reports/
+fixtures/workspace/.claude/skills/manage-agent/
+fixtures/workspace/.agents/skills/manage-agent/

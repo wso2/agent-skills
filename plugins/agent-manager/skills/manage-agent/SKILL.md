@@ -1,6 +1,6 @@
 ---
 name: manage-agent
-description: Use when an agent needs to drive the full agent-manager lifecycle through `amctl` — install the CLI, log in, create/deploy an agent, list projects and agents, watch build progress, fetch build/runtime logs and metrics, and pull traces.
+description: Use when an agent needs to drive the full agent-manager lifecycle through `amctl` — install the CLI, get started with WSO2 Cloud or a local instance, log in, create/deploy an agent, bind LLM providers or MCP proxies, list projects and agents, watch build progress, check deployment status, fetch build/runtime logs and metrics, and pull traces.
 ---
 
 # manage-agent
@@ -31,11 +31,17 @@ Run the bundled wrapper. It checks idempotency, execs the upstream installer, an
 bash <absolute-path-to-skill>/scripts/install-amctl.sh
 ```
 
-After the installer finishes, **stop and tell the user**: open a new terminal so the updated `PATH` is picked up, then run:
+After the installer finishes, **stop and tell the user**: open a new terminal so the updated `PATH` is picked up, then sign in from their terminal:
 
-```bash
-amctl login --url <instance-url>
-```
+- **WSO2 Cloud (no instance setup required):**
+  ```bash
+  amctl login --cloud        # or bare `amctl login` on first use; optional: --region us|eu
+  ```
+- **Self-hosted or local instance:** `--url` requires `--name <context>` to save the context (sign in again later with `amctl login --name <context>`):
+  ```bash
+  amctl login --url <instance-url> --name <context>
+  ```
+- **No instance yet?** Offer WSO2 Cloud (`amctl login --cloud`) as the fastest path, or direct the user to the [Quick Start Guide](https://wso2.com/agent-platform/docs/latest/get-started/quick-start/) to spin up a local Agent Manager instance first, then sign in with `amctl login --url <local-url> --name local`.
 
 `amctl login` is an interactive browser-redirect flow. **Always defer to the user's terminal — never attempt login from this session, even against localhost.**
 
@@ -48,7 +54,7 @@ Once the user confirms login, verify with `amctl project list --json` — NOT `a
 3. **Always pass `--project <name>` explicitly** on project-scoped commands. Be aware `amctl context link` exists and a user may have linked a directory (check `amctl context show`), but do not link/unlink yourself — keep every command self-describing.
 4. **Runtime commands (`logs`, `metrics`, `traces`, `trace`, `traces export`) require `--env <name>`.** Use `--env default` for local dev.
 5. **Builds are identified by `buildName`** (e.g. `hotel-booking-agent-1778760196718`), NOT `buildId` (UUID). Build commands take the agent name as a *positional* arg, not `--agent`.
-6. **`amctl agent get` does not show deployment health.** Its `status` field is usually empty. Verify liveness with `agent logs` or `agent metrics`. See `references/triage.md`.
+6. **`amctl agent get` does not show deployment health.** Its `status` field is usually empty. Check deployment status/endpoints with `amctl agent status`, and verify runtime liveness with `agent logs` or `agent metrics`. See `references/triage.md`.
 7. **Validation errors come batched** in `error.additionalData.details`. Read the full list, fix everything, retry — don't fix one at a time.
 
 ## Verb map
@@ -62,9 +68,15 @@ What exists, what it's for, and where `--help` lives. For exact flags on any row
 | `amctl project list` / `get` | Discover projects, confirm auth works. | `project list` is the login canary. |
 | `amctl project create` / `delete` | Manage projects. | `delete` needs `-y`. |
 | `amctl agent list` / `get` | Discover agents, read agent config. | `get` does NOT show liveness or deployment env — see iron rule 6. |
-| `amctl agent create` | Create + auto-build + auto-deploy in one call. | Required flags vary by `--subtype` (`chat-api` / `custom-api`) and `--build-type` (`buildpack` / `docker`) and `--provisioning` (default / `external`). Always `--help` first. |
+| `amctl agent status` | Show deployment status and endpoints by environment. | Optional `--env <name>` filter. Pair with `agent logs` / `metrics` for runtime liveness. |
+| `amctl agent create` | Create + auto-build + auto-deploy in one call. | Required flags vary by `--subtype` (`chat-api` / `custom-api` / `a2a-agent`), `--build-type` (`buildpack` / `docker`), and `--provisioning` (`internal` / `external`). `--port` applies only to `custom-api` and `a2a-agent`. Always `--help` first. |
 | `amctl agent deploy` | Re-deploy a built image, optionally with new env. | `-y` to accept env-conflict prompt. |
 | `amctl agent delete` | Remove an agent. | Async — `agent list` may still show it for 5–15s after `data.deleted: true`. |
+| `amctl agent llm list` / `get` / `set` / `unset` | Manage an agent's LLM provider bindings per environment. | Run `amctl agent llm <verb> --help` for flags (`--name`, `--env`, `--provider`). |
+| `amctl agent mcp list` / `get` / `set` / `unset` | Manage an agent's MCP proxy bindings per environment. | Run `amctl agent mcp <verb> --help` for flags (`--name`, `--env`, `--proxy`). |
+| `amctl agent card set` / `get` / `refresh` | Manage an A2A agent's card URL per environment. | Requires `--env` (or linked env). |
+| `amctl llm-provider list` / `create` / `delete` | Manage LLM providers in an organization. | Org-scoped (no `--project`). |
+| `amctl gateway list` / `get` | List and inspect gateways in an organization. | Org-scoped. |
 | `amctl agent build list` | Enumerate builds, newest first. | Entries carry both `buildId` (UUID) and `buildName`. Use `buildName` everywhere downstream. |
 | `amctl agent build get` | Status / percent / step list for one build. | `data.status` ∈ `Pending` / `Running` / `Completed` / `Failed`. Agent name is positional. |
 | `amctl agent build create` | Trigger a fresh build without recreating the agent. | Optional commit pin. |

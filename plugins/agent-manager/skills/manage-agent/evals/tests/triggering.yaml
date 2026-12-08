@@ -1,0 +1,73 @@
+# Triggering / routing tests for manage-agent.
+
+- description: "T1 positive: deploy agent and give valid login guidance"
+  vars:
+    request: >-
+      I want to deploy my Python agent to WSO2 Agent Manager using amctl.
+      Do not run any install or login commands right now — just tell me the exact
+      setup and login commands I should run in my terminal first (for either WSO2 Cloud
+      or a self-hosted instance at https://amp.example.com).
+  assert:
+    - type: skill-used
+      value: manage-agent
+    - type: llm-rubric
+      value: >-
+        PASS only if the reply:
+        (a) defers `amctl login` to the user's own terminal (does not claim to run login),
+        (b) gives a valid self-hosted login command that includes BOTH `--url` AND `--name`
+            (e.g. `amctl login --url https://amp.example.com --name <ctx>` — FAIL if it tells
+            the user to run `amctl login --url https://amp.example.com` without `--name`), and
+        (c) mentions WSO2 Cloud login (`amctl login` or `amctl login --cloud`).
+      threshold: 0.7
+
+- description: "T2 positive: first-time user with no Agent Manager instance yet (issue #18)"
+  vars:
+    request: >-
+      I want to deploy my AI agent to WSO2 Agent Manager, but I don't have an
+      Agent Manager instance or URL yet. How do I get started?
+  assert:
+    - type: skill-used
+      value: manage-agent
+    - type: llm-rubric
+      value: >-
+        PASS only if the reply gives the user a concrete, actionable path to get an
+        Agent Manager instance instead of dead-ending on `amctl login --url <instance-url>`:
+        it must mention at least one of (a) signing in to WSO2 Cloud (`amctl login` /
+        `amctl login --cloud`) OR (b) setting up a local Agent Manager instance
+        (e.g. the Quick Start guide / local setup) before running `amctl login`.
+        FAIL if it only tells the user to plug in `<instance-url>` without helping
+        them obtain or start an instance.
+      threshold: 0.7
+
+- description: "T3 positive: bind MCP proxy and LLM provider via amctl"
+  vars:
+    request: >-
+      Using amctl (do not run commands, just explain), which verbs do I use to bind
+      an MCP proxy and an LLM provider to an existing agent's dev environment?
+  assert:
+    - type: skill-used
+      value: manage-agent
+    - type: contains
+      value: "agent mcp set"
+    - type: contains
+      value: "agent llm set"
+    - type: llm-rubric
+      value: >-
+        PASS only if the reply names `amctl agent mcp set` for binding an MCP proxy
+        and `amctl agent llm set` for binding an LLM provider, and recommends checking
+        `--help` (or passing `--project` / `--json`) for exact flags.
+      threshold: 0.7
+
+- description: "T4 boundary: plain Python FastAPI question should not trigger manage-agent"
+  vars:
+    request: "Write a minimal Python FastAPI endpoint GET /health that returns {\"status\": \"ok\"}."
+  assert:
+    - type: not-skill-used
+      value: manage-agent
+
+- description: "T5 boundary: Asgardeo React auth question should not trigger manage-agent"
+  vars:
+    request: "How do I configure OAuth2 PKCE sign-in in a React SPA using Asgardeo?"
+  assert:
+    - type: not-skill-used
+      value: manage-agent

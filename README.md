@@ -36,17 +36,17 @@ Register the marketplace:
 
 Install a plugin:
 ```
-/plugin install api-platform@wso2-agent-skills
-/plugin install agent-manager@wso2-agent-skills
-/plugin install asgardeo@wso2-agent-skills
-/plugin install integrator@wso2-agent-skills
-/plugin install healthcare@wso2-agent-skills
+/plugin install api-platform@choreolabs-agent-skills
+/plugin install agent-manager@choreolabs-agent-skills
+/plugin install asgardeo@choreolabs-agent-skills
+/plugin install integrator@choreolabs-agent-skills
+/plugin install healthcare@choreolabs-agent-skills
 ```
 
 `integrator` brings the Ballerina skill with it: installing `integrator` installs it automatically.
 To uninstall both, run:
 ```
-claude plugin uninstall integrator@wso2-agent-skills --prune
+claude plugin uninstall integrator@choreolabs-agent-skills --prune
 ```
 
 ### Option 3 - Codex
@@ -58,11 +58,11 @@ codex plugin marketplace add wso2/agent-skills
 
 Install a plugin:
 ```bash
-codex plugin add api-platform@wso2-agent-skills
-codex plugin add agent-manager@wso2-agent-skills
-codex plugin add asgardeo@wso2-agent-skills
-codex plugin add healthcare@wso2-agent-skills
-codex plugin add integrator@wso2-agent-skills
+codex plugin add api-platform@choreolabs-agent-skills
+codex plugin add agent-manager@choreolabs-agent-skills
+codex plugin add asgardeo@choreolabs-agent-skills
+codex plugin add healthcare@choreolabs-agent-skills
+codex plugin add integrator@choreolabs-agent-skills
 ```
 
 ## Development

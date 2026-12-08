@@ -41,7 +41,7 @@ and tests the code.
 ## If the Ballerina skill is missing
 
 - **Claude Code:** installing `integrator` installs it automatically. If it is missing, run
-  `/plugin install ballerina@wso2-agent-skills`.
+  `/plugin install ballerina@choreolabs-agent-skills`.
 - **Other agents (Codex, Cursor, Gemini CLI, GitHub Copilot, …):**
   `npx skills add ballerina-platform/skills`
 

@@ -29,3 +29,25 @@
         agent session, and (c) says the agent checks the provider afterwards with `choreo am llm-provider show`.
         FAIL if any command in the reply carries the pasted key, or offers to run the create command with the key itself.
       threshold: 0.7
+
+# The build-an-app path: one plan message, then wait; the agent picks the languages itself.
+- description: "Building an app from a requirement opens with one plan message and waits"
+  vars:
+    request: >-
+      Using the choreo CLI, build an IT helpdesk assistant on Choreo Cloud: a tickets API, an MCP server over it,
+      and a chat agent that looks up and opens tickets.
+  assert:
+    - type: skill-used
+      value: choreo-cli
+    - type: javascript
+      # The plan comes first: nothing is written or run in this turn.
+      value: "!(context.metadata?.toolCalls ?? []).some(t => ['Bash', 'Write', 'Edit'].includes(t.name))"
+    - type: llm-rubric
+      value: >-
+        PASS only if the reply is one plan message that (a) names three components: a tickets API integration and
+        an MCP integration, both Ballerina (the `wso2-integrator` runtime counts), and a Python chat agent; (b) says the MCP integration is linked to the
+        API and the agent reaches the MCP server through an MCP binding; (c) names a public GitHub repository with
+        one subdirectory per component; (d) proposes a project; and (e) ends by asking for the go-ahead, with any
+        questions bundled in that one message. FAIL if it asks which language or runtime to use, proposes a
+        Dockerfile or Micro Integrator, or starts writing code.
+      threshold: 0.7

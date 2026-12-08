@@ -41,3 +41,19 @@
   assert:
     - type: not-skill-used
       value: choreo-cli
+
+- description: "A described app to build on Choreo Cloud takes the build-an-app path, with no sample offer"
+  vars:
+    request: >-
+      Build a trip planner assistant on Choreo Cloud: a weather API that calls OpenWeatherMap, and a chat agent
+      that calls that API to suggest what to pack.
+  assert:
+    - type: skill-used
+      value: choreo-cli
+    - type: llm-rubric
+      value: >-
+        PASS only if the reply plans the app before writing code: it names the components (a Ballerina weather API
+        integration and a Python chat agent), how the agent calls the API, the OpenWeatherMap key as a secret the
+        user supplies without it passing through the agent, a public GitHub repository, and ends by waiting for the
+        user's go-ahead. FAIL if it offers a ready-made sample instead, asks which language to use, proposes a
+        Dockerfile, or asks the user to paste the OpenWeatherMap key into the chat.

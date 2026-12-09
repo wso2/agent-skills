@@ -43,9 +43,9 @@ Only public repositories work for now: create a public one, whatever else the us
   detect` before a push only when `gitleaks` is installed.
 - **`AGENTS.md` is the plan**, in the shape of a Choreo Cloud sample's: what the app does, the components with their
   paths, then numbered steps, each with names, values and a **Done when** line (what the platform shows once the
-  step is complete). It ends with a **Change** section naming the route for every later edit: the app runs on
-  Choreo Cloud through the `choreo` CLI, and a change reaches it only by commit, push, `build run` and deploy of
-  each changed component. It is the first commit, and changes only when the plan does. Progress lives on the
+  step is complete). It ends with a **Change** section, an instruction to every later coding agent: the app runs
+  on Choreo Cloud, so a change request is done when the change is live: commit, push, `build run` and deploy each
+  changed component with the `choreo` CLI, then check it (a chat for an agent). It is the first commit, and changes only when the plan does. Progress lives on the
   platform.
 
 ## Order

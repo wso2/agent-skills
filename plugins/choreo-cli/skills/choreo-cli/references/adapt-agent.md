@@ -33,14 +33,29 @@ Go through every item against the source-contract rule it names. Each one either
 met; make a change only when the code needs it.
 
 1. **Add the console chat route**, per the interface choice. A new `/chat` calls the old route's handler.
-2. **Listen where Choreo Cloud expects**: the chat interface's port and host. When the port changes, update its
-   local callers (a web chat's agent URL, the README's run commands).
+2. **Listen where Choreo Cloud expects**: the code's defaults become host `0.0.0.0` and the chat interface's port,
+   with `PORT` overriding it, so the agent needs no create-time variables. When the port changes, update its local
+   callers (a web chat's agent URL, the README's run commands).
 3. **Route LLM calls through the Choreo AI gateway when it's bound.** Use `<LLM>_URL` only when it is set; unset,
    the code calls the provider directly, as it does today. The Anthropic SDK adds `/v1/messages` itself, so strip a
    trailing `/v1` from the URL; the OpenAI SDK keeps it.
 4. **Send the MCP proxy's key**, only when `<MCP>_API_KEY` is set.
 5. **Start before the MCP server is bound.** Read the binding variables at request time and connect to MCP on first
-   use, so a missing variable or an unreachable MCP server answers 503 and the server keeps running.
+   use, so a missing variable or an unreachable MCP server answers 503 and the server keeps running. Keep the
+   app's structure: move the startup connect into one cached helper that the handler calls, and map its failure to
+   503 in the handler's existing error path:
+
+   ```python
+   _tools = None
+
+   def get_tools():
+       global _tools
+       if _tools is None:
+           client = create_mcp_client(Config.from_env())  # raises while a variable is missing
+           client.start()
+           _tools = client.list_tools_sync()
+       return _tools
+   ```
 6. **Keep tracing working:**
    - pin `wrapt==1.17.3` (`strands-agents` pulls wrapt 2);
    - `os.environ.setdefault("OTEL_SEMCONV_STABILITY_OPT_IN", "gen_ai_latest_experimental")` at the top of
@@ -48,4 +63,5 @@ met; make a change only when the code needs it.
 7. **Keep the local run working** with the same commands: every new variable is optional.
 
 Done when every item is changed or already met, the README's local run commands still start the app, and the diff
-touches only these items.
+touches only these items: about 60 lines for a FastAPI agent with one MCP server. A diff far past that is a
+rewrite; cut it back to the items.

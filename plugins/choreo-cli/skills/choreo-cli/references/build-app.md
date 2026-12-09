@@ -12,7 +12,9 @@ its components with `choreo`. Components can't run locally, so the platform's bu
 4. Read `references/source-contract.md`.
 5. **The plan message, then wait.** For code already in a repository, "Code already in a repository" replaces this
    step. End your turn with one message:
-   - Each component: kind (agent, API integration, MCP integration) and name.
+   - Each component: kind (agent, API integration, MCP integration) and name. An agent's name is unique across the
+     organization: a name `choreo am agent list --project <p>` shows for any project in `choreo project list` is
+     taken.
    - Who calls whom, and how: a link (integration → integration), an MCP binding (agent → MCP integration), or
      the agent's URL plus an API key (integration → agent). An agent reaches an integration only through an MCP
      binding, so a tool the agent needs is an MCP integration.
@@ -55,8 +57,10 @@ Only public repositories work for now: create a public one, whatever else the us
    `build run`.
 2. **Create callees before callers:** plain API integrations → integrations that call them → MCP integrations →
    agents. An agent that an integration calls is a callee, so it comes before that integration. Start a create
-   early when nothing it needs is missing: an agent starts without its bindings, so create it right after the
-   integrations it binds to, without waiting for them; its first build takes about 7 minutes.
+   early when nothing it needs is missing. An agent's first build (about 7 minutes) deploys it on its own, and that
+   deploy fails with `namespace not found` while nothing in the project has deployed yet. So create the agent once an
+   integration in its project has deployed; in a project with no integration, run `choreo am agent deploy` after
+   its first build succeeds, which sets the project up.
 3. **Wire each call** the way the plan says:
 
    | Call | How |
@@ -100,14 +104,15 @@ and push unpushed work under a component's path, and tell the user. Push only fa
   1. **Read the code.** Each subfolder is a component: `Ballerina.toml` → integration; `requirements.txt` and an
      HTTP server → agent. Infer the calls from the URLs and variables each reads. For an agent, read
      `references/adapt-agent.md` and list the changes its checklist needs.
-  2. **The plan message**: the components, the calls, the secrets, and the code changes, each named by what it does
-     (an agent's by the bold phrases in `adapt-agent.md`'s checklist). Header names, variable names and version
-     pins stay in the diff. End it with the first question below; ask the rest one per turn, each with your
+  2. **The plan message**: the components (named as in "Before any code" step 5), the calls, the secrets, and the
+     code changes, each named by what it does (an agent's by the bold phrases in `adapt-agent.md`'s checklist).
+     Header names, variable names and version pins stay in the diff. End it with the first question below; ask the rest one per turn, each with your
      recommendation. The last answer is the go-ahead.
      - **Project:** a new one named after the repository (recommended), or the selected one.
      - **Branch:** a new `choreo-deploy` off the default branch (recommended), or the default branch itself. A
        branch already on `origin` is a taken name.
      - **LLM provider**, from the usable ones, even when there is one.
+     - **Agent name**, when the plan's name is taken: recommend a free one.
      - **The interface question** in `references/adapt-agent.md`, when it applies.
   3. **The branch:** `git fetch origin`, then `git switch -c <branch> origin/<default>`. Commit only the code
      changes and push with `git push -u origin <branch>`. Every create takes `--branch <branch>`.

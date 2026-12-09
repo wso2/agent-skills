@@ -105,18 +105,23 @@ and push unpushed work under a component's path, and tell the user. Push only fa
      HTTP server → agent. Infer the calls from the URLs and variables each reads. For an agent, read
      `references/adapt-agent.md` and list the changes its checklist needs.
   2. **The plan message**: the components (named as in "Before any code" step 5), the calls, the secrets, and the
-     code changes, each named by what it does (an agent's by the bold phrases in `adapt-agent.md`'s checklist).
-     Header names, variable names and version pins stay in the diff. End it with the first question below; ask the rest one per turn, each with your
-     recommendation. The last answer is the go-ahead.
+     code changes. Name each change by what it does (an agent's by the bold phrases in `adapt-agent.md`'s
+     checklist), then why Choreo Cloud needs it, in one clause from the `source-contract.md` rule behind it.
+     Header names, variable names and version pins stay in the diff. End it with the first question below; ask the
+     rest one per turn, each with your recommendation.
      - **Project:** a new one named after the repository (recommended), or the selected one.
      - **Branch:** a new `choreo-deploy` off the default branch (recommended), or the default branch itself. A
        branch already on `origin` is a taken name.
      - **LLM provider**, from the usable ones, even when there is one.
      - **Agent name**, when the plan's name is taken: recommend a free one.
      - **The interface question** in `references/adapt-agent.md`, when it applies.
-  3. **The branch:** `git fetch origin`, then `git switch -c <branch> origin/<default>`. Commit only the code
-     changes and push with `git push -u origin <branch>`. Every create takes `--branch <branch>`.
-  4. "Order", then "Report".
+     - **Consent to the code changes**, last: the list from the plan message, with the interface answer's change
+       added, then "Make these changes on `<branch>`?". A yes is the go-ahead. When the user edits the list,
+       restate it and ask again. With no code changes, the previous answer is the go-ahead.
+  3. **After the consent, the branch:** `git fetch origin`, then `git switch -c <branch> origin/<default>`.
+  4. **The changes:** make exactly the consented changes, commit only them, and push with
+     `git push -u origin <branch>`. Every create takes `--branch <branch>`.
+  5. "Order", then "Report".
 
 ## Change a deployed app
 
@@ -146,7 +151,7 @@ Interrupt the user only for these:
 1. Browser sign-in (`choreo login`, or `choreo login --device`).
 2. No repository route: install `gh`, or paste a repository URL.
 3. The plan go-ahead, with every question about the requirement bundled in; for code already in a repository, its
-   questions one per turn.
+   questions one per turn, ending with consent to the code changes.
 4. Which LLM provider, when several are usable (for code already in a repository, always).
 5. The LLM key pair, when none is usable.
 6. Which gateway, when there are several egress gateways.

@@ -93,22 +93,24 @@ and push unpushed work under a component's path, and tell the user. Push only fa
 
 ## Code already in a repository
 
-- **It has this path's `AGENTS.md`:** resume from it.
+- **It has the `AGENTS.md` that "The repository" describes:** resume from it.
 - **It is private, or changes are needed and you can't push:** say so and stop before you create anything.
 - **It has none:** take the code to Choreo Cloud with the smallest change:
 
   1. **Read the code.** Each subfolder is a component: `Ballerina.toml` → integration; `requirements.txt` and an
      HTTP server → agent. Infer the calls from the URLs and variables each reads. For an agent, read
      `references/adapt-agent.md` and list the changes its checklist needs.
-  2. **The plan message**: the components, the calls, the secrets, and the code changes. End it with the first question below;
-     ask the rest one per turn, each with your recommendation. The last answer is the go-ahead.
+  2. **The plan message**: the components, the calls, the secrets, and the code changes, each named by what it does
+     (an agent's by the bold phrases in `adapt-agent.md`'s checklist). Header names, variable names and version
+     pins stay in the diff. End it with the first question below; ask the rest one per turn, each with your
+     recommendation. The last answer is the go-ahead.
      - **Project:** a new one named after the repository (recommended), or the selected one.
      - **Branch:** a new `choreo-deploy` off the default branch (recommended), or the default branch itself. A
        branch already on `origin` is a taken name.
      - **LLM provider**, from the usable ones, even when there is one.
      - **The interface question** in `references/adapt-agent.md`, when it applies.
-  3. **The branch:** `git fetch origin`, then `git switch -c <branch> origin/<default>`. Commit `AGENTS.md`, then
-     the code changes, and push with `git push -u origin <branch>`. Every create takes `--branch <branch>`.
+  3. **The branch:** `git fetch origin`, then `git switch -c <branch> origin/<default>`. Commit only the code
+     changes and push with `git push -u origin <branch>`. Every create takes `--branch <branch>`.
   4. "Order", then "Report".
 
 ## Change a deployed app

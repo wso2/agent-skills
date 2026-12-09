@@ -32,21 +32,20 @@ new name only when the code reads no variable for that connection.
 Go through every item against the source-contract rule it names. Each one either changes the code or is already
 met; make a change only when the code needs it.
 
-1. **Route** per the interface choice. A new `/chat` calls the old route's handler.
-2. **Chat interface** port and host. When the port changes, update its local callers (a web chat's agent URL, the
-   README's run commands).
-3. **Variables** per the binding names above.
-4. **LLM binding.** Use `<LLM>_URL` only when it is set; unset, the code calls the provider directly, as it does
-   today. The Anthropic SDK adds `/v1/messages` itself, so strip a trailing `/v1` from the URL; the OpenAI SDK
-   keeps it.
-5. **MCP binding**, its key sent only when `<MCP>_API_KEY` is set.
-6. **Start without bindings.** Read the binding variables at request time and connect to MCP on first use, so a
-   missing variable or an unreachable MCP server answers 503 and the server keeps running.
-7. **Pin `wrapt==1.17.3`** (`strands-agents` pulls wrapt 2).
-8. **Tracing:** `os.environ.setdefault("OTEL_SEMCONV_STABILITY_OPT_IN", "gen_ai_latest_experimental")` at the top
-   of `main.py`, before any agent framework import.
-9. **The local run still works** with the same commands: every new variable is optional, and a committed example
-   env file lists the new ones commented out.
+1. **Add the console chat route**, per the interface choice. A new `/chat` calls the old route's handler.
+2. **Listen where Choreo Cloud expects**: the chat interface's port and host. When the port changes, update its
+   local callers (a web chat's agent URL, the README's run commands).
+3. **Route LLM calls through the Choreo AI gateway when it's bound.** Use `<LLM>_URL` only when it is set; unset,
+   the code calls the provider directly, as it does today. The Anthropic SDK adds `/v1/messages` itself, so strip a
+   trailing `/v1` from the URL; the OpenAI SDK keeps it.
+4. **Send the MCP proxy's key**, only when `<MCP>_API_KEY` is set.
+5. **Start before the MCP server is bound.** Read the binding variables at request time and connect to MCP on first
+   use, so a missing variable or an unreachable MCP server answers 503 and the server keeps running.
+6. **Keep tracing working:**
+   - pin `wrapt==1.17.3` (`strands-agents` pulls wrapt 2);
+   - `os.environ.setdefault("OTEL_SEMCONV_STABILITY_OPT_IN", "gen_ai_latest_experimental")` at the top of
+     `main.py`, before any agent framework import.
+7. **Keep the local run working** with the same commands: every new variable is optional.
 
 Done when every item is changed or already met, the README's local run commands still start the app, and the diff
 touches only these items.

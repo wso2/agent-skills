@@ -29,28 +29,24 @@ new name only when the code reads no variable for that connection.
 
 ## The checklist
 
-Go through every item. Each one either changes the code or is already met; make a change only when the code
-needs it.
+Go through every item against the source-contract rule it names. Each one either changes the code or is already
+met; make a change only when the code needs it.
 
-1. **Route** per the interface choice. A new `/chat` calls the same handler as the old route, with `session_id`
-   optional and an unknown `context` field accepted.
-2. **Listen on `0.0.0.0`**, port from `PORT` defaulting to 8000, started by `python main.py` (`uvicorn.run(...)`
-   under `if __name__ == "__main__"`). When the port changes, update its local callers (a web chat's agent URL,
-   the README's run commands).
+1. **Route** per the interface choice. A new `/chat` calls the old route's handler.
+2. **Chat interface** port and host. When the port changes, update its local callers (a web chat's agent URL, the
+   README's run commands).
 3. **Variables** per the binding names above.
-4. **LLM through the gateway.** When `<LLM>_URL` is set, pass it as the SDK's base URL and send the key in an
-   `API-Key` header as well as the SDK's own. The Anthropic SDK adds `/v1/messages` itself, so strip a trailing
-   `/v1` from the URL; the OpenAI SDK keeps it. When `<LLM>_URL` is unset, the code calls the provider directly,
-   as it does today.
-5. **MCP key.** When `<MCP>_API_KEY` is set, send it as an `X-API-Key` header on the Streamable HTTP connection.
-6. **Start without bindings.** The first deploy has no bindings, so nothing may stop the server from starting:
-   read the binding variables at request time, not at import, and connect to MCP on first use instead of in a
-   startup hook. Until the variables are present, or while MCP is unreachable, answer 503 and keep running.
-7. **`wrapt==1.17.3`** in `requirements.txt` when a dependency pulls wrapt 2 (`strands-agents` does).
+4. **LLM binding.** Use `<LLM>_URL` only when it is set; unset, the code calls the provider directly, as it does
+   today. The Anthropic SDK adds `/v1/messages` itself, so strip a trailing `/v1` from the URL; the OpenAI SDK
+   keeps it.
+5. **MCP binding**, its key sent only when `<MCP>_API_KEY` is set.
+6. **Start without bindings.** Read the binding variables at request time and connect to MCP on first use, so a
+   missing variable or an unreachable MCP server answers 503 and the server keeps running.
+7. **Pin `wrapt==1.17.3`** (`strands-agents` pulls wrapt 2).
 8. **Tracing:** `os.environ.setdefault("OTEL_SEMCONV_STABILITY_OPT_IN", "gen_ai_latest_experimental")` at the top
    of `main.py`, before any agent framework import.
-9. **The local run still works** with the same commands and no new required variable: every new variable is
-   optional, and a committed example env file lists the new ones commented out.
+9. **The local run still works** with the same commands: every new variable is optional, and a committed example
+   env file lists the new ones commented out.
 
 Done when every item is changed or already met, the README's local run commands still start the app, and the diff
 touches only these items.

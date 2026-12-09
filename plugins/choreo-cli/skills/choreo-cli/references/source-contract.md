@@ -44,6 +44,7 @@ runtime builds from a subdirectory and derives the endpoints from the code; `doc
   as the SDK's own.
 - **MCP binding `<NAME>`** injects `<NAME>_URL` and `<NAME>_API_KEY`. Connect with Streamable HTTP and an `X-API-Key`
   header.
-- **Integrations only through MCP.** An agent has no route to the project's internal addresses; it reaches an
-  integration as an MCP server through its MCP binding.
+- **Integrations only through MCP.** Every MCP integration the agent uses is an MCP binding on the agent, and the
+  agent calls it at `<NAME>_URL`, the integration's MCP proxy, even when the integration also has a public endpoint.
+  An agent has no route to the project's internal addresses.
 - **Pin `wrapt==1.17.3`** when a dependency pulls wrapt 2: the platform's tracing can't use it.

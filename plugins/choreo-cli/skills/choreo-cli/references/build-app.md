@@ -120,7 +120,8 @@ and push unpushed work under a component's path, and tell the user. Push only fa
 
 ## Change a deployed app
 
-Edit, commit, push, then `build run` and deploy only the components that changed.
+Edit, commit, push, then `build run` and deploy only the components that changed. A new MCP integration the agent
+uses is created and wired by "Order", its "Agent → MCP integration" row included.
 
 ## When a step fails
 

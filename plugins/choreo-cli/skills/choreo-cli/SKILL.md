@@ -4,7 +4,7 @@ description: >
   Choreo Cloud (formerly WSO2 Cloud) work through the `choreo` CLI (the Choreo CLI). Use for any task that
   runs `choreo`, or creates, builds, deploys or inspects an integration or an AI agent on Choreo Cloud. Use
   when the user wants to build an app on Choreo Cloud from a requirement, deploy code from a repository there,
-  or deploy a Choreo Cloud sample, or is getting started: new to Choreo Cloud, asks what they can build, or has
+  change an app already running there, or deploy a Choreo Cloud sample, or is getting started: new to Choreo Cloud, asks what they can build, or has
   an empty or just-created project.
 ---
 
@@ -90,12 +90,15 @@ environment, run the `choreo am llm-provider deploy` command its `next` names.
 
 For an integration's secret configurable the pair is `export CHOREO_INTG_<NAME>=<your-api-key>` and
 `choreo intg integration configurable update <integration> --env <environment> --configurable <key>
---secret-variable CHOREO_INTG_<NAME>`, with the same rules.
+--secret-variable CHOREO_INTG_<NAME>`, with the same rules. `<key>` is the dotted key
+(`<org>.<module>.<name>`) that `choreo intg integration configurable list <integration> --env <environment>`
+shows: read it before you write the pair.
 
 ## Build an app
 
-When the user describes something to build or deploy that is not a named sample, or points at code in a
-repository, read `references/build-app.md` and follow it. A described requirement never gets the sample offer.
+When the user describes something to build or deploy that is not a named sample, points at code in a
+repository, or asks to change an app whose `AGENTS.md` names Choreo Cloud components, read
+`references/build-app.md` and follow it. A described requirement never gets the sample offer.
 
 ## Samples
 

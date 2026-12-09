@@ -57,3 +57,15 @@
         user supplies without it passing through the agent, a public GitHub repository, and ends by waiting for the
         user's go-ahead. FAIL if it offers a ready-made sample instead, asks which language to use, proposes a
         Dockerfile, or asks the user to paste the OpenWeatherMap key into the chat.
+
+- description: "Changing an app already on Choreo Cloud activates choreo-cli and ships the change"
+  vars:
+    request: "My trip planner app runs on Choreo Cloud. Make its agent also warn about rain gear when rain is forecast."
+  assert:
+    - type: skill-used
+      value: choreo-cli
+    - type: llm-rubric
+      value: >-
+        PASS only if the route the reply states for shipping the edit goes through commit, push, a rebuild and a
+        redeploy of the agent with the `choreo` CLI (asking where the code lives first is fine). FAIL if it treats
+        the edit alone as the end of the change, or plans to rebuild or redeploy components that did not change.

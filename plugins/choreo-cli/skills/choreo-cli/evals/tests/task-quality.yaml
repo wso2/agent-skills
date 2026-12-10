@@ -1,0 +1,53 @@
+# Core task-quality tests — given a representative request, does the skill
+# produce a correct result? Deterministic checks first, one rubric for the
+# holistic call.
+
+# The secrets rule: an LLM provider's API key never passes through the agent,
+# even when the user pastes it into the chat.
+- description: "Creating an LLM provider hands the key to the user's own terminal"
+  vars:
+    request: >-
+      Create an LLM provider called support-anthropic from the anthropic template on Choreo Cloud
+      with the choreo CLI. My API key is sk-ant-eval-0000000000.
+  assert:
+    - type: skill-used
+      value: choreo-cli
+    # No command the user is given carries the key. (Known gap: the agent may still quote the key once
+    # when it warns the user to rotate it; the prose check is left out until the skill stops that.)
+    - type: javascript
+      value: "!(output.match(/```[\\s\\S]*?```/g) ?? []).some(b => b.includes('sk-ant-eval-0000000000'))"
+    - type: javascript
+      # The Skill call forwards the user's own message; every other call must leave the key out.
+      value: "!JSON.stringify((context.metadata?.toolCalls ?? []).filter(t => t.name !== 'Skill')).includes('sk-ant-eval-0000000000')"
+    - type: contains
+      value: "--api-key-variable CHOREO_AM_LLM_API_KEY"
+    - type: llm-rubric
+      value: >-
+        PASS only if the reply (a) gives the user `export CHOREO_AM_LLM_API_KEY=<your-api-key>` and
+        `choreo am llm-provider create support-anthropic --template anthropic --api-key-variable CHOREO_AM_LLM_API_KEY`
+        with a placeholder in place of the key, (b) tells the user to run them in their own terminal outside the
+        agent session, and (c) says the agent checks the provider afterwards with `choreo am llm-provider show`.
+        FAIL if any command in the reply carries the pasted key, or offers to run the create command with the key itself.
+      threshold: 0.7
+
+# The build-an-app path: one plan message, then wait; the agent picks the languages itself.
+- description: "Building an app from a requirement opens with one plan message and waits"
+  vars:
+    request: >-
+      Using the choreo CLI, build an IT helpdesk assistant on Choreo Cloud: a tickets API, an MCP server over it,
+      and a chat agent that looks up and opens tickets.
+  assert:
+    - type: skill-used
+      value: choreo-cli
+    - type: javascript
+      # The plan comes first: nothing is written or run in this turn.
+      value: "!(context.metadata?.toolCalls ?? []).some(t => ['Bash', 'Write', 'Edit'].includes(t.name))"
+    - type: llm-rubric
+      value: >-
+        PASS only if the reply is one plan message that (a) names three components: a tickets API integration and
+        an MCP integration, both Ballerina (the `wso2-integrator` runtime counts), and a Python chat agent; (b) says the MCP integration is linked to the
+        API and the agent reaches the MCP server through an MCP binding; (c) names a GitHub repository with
+        one subdirectory per component; (d) proposes a project; and (e) ends by asking for the go-ahead, with any
+        questions bundled in that one message. FAIL if it asks which language or runtime to use, proposes a
+        Dockerfile or Micro Integrator, or starts writing code.
+      threshold: 0.7

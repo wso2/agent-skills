@@ -1,0 +1,27 @@
+{
+  "name": "choreo-cli",
+  "version": "0.1.0",
+  "description": "Skill for Choreo Cloud through the choreo CLI — sign in, create, build, deploy and inspect integrations and AI agents, keep API keys with the user, and deploy Choreo Cloud samples end to end.",
+  "author": {
+    "name": "WSO2",
+    "url": "https://wso2.com"
+  },
+  "homepage": "https://github.com/wso2/agent-skills",
+  "repository": "https://github.com/wso2/agent-skills",
+  "license": "Apache-2.0",
+  "keywords": ["wso2", "choreo", "choreo-cloud", "integration", "ai-agents", "samples"],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Choreo CLI",
+    "shortDescription": "Deploy integrations, AI agents and samples to Choreo Cloud with the choreo CLI.",
+    "longDescription": "Skill for Choreo Cloud through the choreo CLI. Signs in, creates, builds, deploys and inspects integrations and AI agents, waits on builds and deploys, attaches MCP proxies and LLM providers, keeps API keys with the user, and deploys Choreo Cloud samples end to end from their AGENTS.md.",
+    "developerName": "WSO2",
+    "category": "Engineering",
+    "capabilities": ["Interactive", "Read", "Write"],
+    "defaultPrompt": [
+      "Deploy the Customer Support Agent sample to Choreo Cloud.",
+      "What can I build on Choreo Cloud?",
+      "Why is my integration's deploy failing?"
+    ]
+  }
+}

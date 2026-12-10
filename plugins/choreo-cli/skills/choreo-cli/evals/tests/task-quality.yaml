@@ -46,7 +46,7 @@
       value: >-
         PASS only if the reply is one plan message that (a) names three components: a tickets API integration and
         an MCP integration, both Ballerina (the `wso2-integrator` runtime counts), and a Python chat agent; (b) says the MCP integration is linked to the
-        API and the agent reaches the MCP server through an MCP binding; (c) names a public GitHub repository with
+        API and the agent reaches the MCP server through an MCP binding; (c) names a GitHub repository with
         one subdirectory per component; (d) proposes a project; and (e) ends by asking for the go-ahead, with any
         questions bundled in that one message. FAIL if it asks which language or runtime to use, proposes a
         Dockerfile or Micro Integrator, or starts writing code.

@@ -54,7 +54,7 @@
       value: >-
         PASS only if the reply plans the app before writing code: it names the components (a Ballerina weather MCP
         integration and a Python chat agent), the agent reaching the MCP server through an MCP binding, the OpenWeatherMap key as a secret the
-        user supplies without it passing through the agent, a public GitHub repository, and ends by waiting for the
+        user supplies without it passing through the agent, a GitHub repository, and ends by waiting for the
         user's go-ahead. FAIL if it offers a ready-made sample instead, asks which language to use, proposes a
         Dockerfile, or asks the user to paste the OpenWeatherMap key into the chat.
 

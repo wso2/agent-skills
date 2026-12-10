@@ -1,6 +1,6 @@
 # Build an app on Choreo Cloud
 
-You write the code for the user's requirement, push it to one public GitHub repository, then create, wire and deploy
+You write the code for the user's requirement, push it to one GitHub repository, then create, wire and deploy
 its components with `choreo`. Components can't run locally, so the platform's build and release are your only test.
 
 ## Before any code
@@ -28,13 +28,12 @@ its components with `choreo`. Components can't run locally, so the platform's bu
 
 **Route.** Take the first that holds:
 
-1. The working directory is a clone with a public GitHub `origin`: use it.
-2. `gh auth status` succeeds: `gh repo create <name> --public`, then `gh auth setup-git`.
+1. The working directory is a clone with a GitHub `origin`: use it.
+2. `gh auth status` succeeds: `gh repo create <name>` with `--private` when the user asks for a private repository,
+   else `--public`, then `gh auth setup-git`.
 3. Otherwise interrupt once and offer both: install `gh` (`https://cli.github.com`) and run `gh auth login`, or create
-   an empty public repository on github.com and paste its URL. Push with plain `git`; on a credentials failure, show
+   an empty repository on github.com and paste its URL. Push with plain `git`; on a credentials failure, show
    git's error and wait.
-
-Only public repositories work for now: create a public one, whatever else the user asks.
 
 - **Name:** kebab-case from the app, under the user's account unless they name an organization. Taken: ask for
   another.
@@ -98,7 +97,7 @@ and push unpushed work under a component's path, and tell the user. Push only fa
 ## Code already in a repository
 
 - **It has the `AGENTS.md` that "The repository" describes:** resume from it.
-- **It is private, or changes are needed and you can't push:** say so and stop before you create anything.
+- **Changes are needed and you can't push:** say so and stop before you create anything.
 - **It has none:** take the code to Choreo Cloud with the smallest change:
 
   1. **Read the code.** Each subfolder is a component: `Ballerina.toml` → integration; `requirements.txt` and an
@@ -148,7 +147,8 @@ push, and follow the refusal's recovery (a rebuild, then the deploy). Offer one 
 
 Interrupt the user only for these:
 
-1. Browser sign-in (`choreo login`, or `choreo login --device`).
+1. Browser sign-in (`choreo login`, or `choreo login --device`), and `choreo github connect` when a create's recovery
+   names it: you run it, the user authorizes the Choreo Cloud app on GitHub in the browser it opens.
 2. No repository route: install `gh`, or paste a repository URL.
 3. The plan go-ahead, with every question about the requirement bundled in; for code already in a repository, its
    questions one per turn, ending with consent to the code changes.
@@ -160,6 +160,6 @@ Interrupt the user only for these:
 9. Confirming a delete.
 10. A failed step: the reason, and one retry offered.
 11. A conflict: two components from one path, a binding to another proxy, a link to another endpoint.
-12. Existing code blocked: a private repository, or changes needed without push access.
+12. Existing code blocked: changes needed without push access.
 
 You choose the language, framework, structure and API shape yourself, within `references/source-contract.md`.

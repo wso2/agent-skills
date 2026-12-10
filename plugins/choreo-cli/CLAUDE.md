@@ -12,7 +12,7 @@
 - **Samples:** `references/samples.md` finds a sample in the `wso2/cloud-samples` README table, resumes from what the
   platform already holds, and maps the sample's tool-neutral `AGENTS.md` actions to `choreo` commands.
 - **Build an app:** `references/build-app.md` takes a described requirement (or code already in a repository) to a
-  public GitHub repo with one subdirectory per component, an `AGENTS.md` plan, and deployed, wired components;
+  GitHub repo with one subdirectory per component, an `AGENTS.md` plan, and deployed, wired components;
   `references/source-contract.md` holds what the platform needs from the code.
 
 ## Conventions

@@ -147,8 +147,9 @@ push, and follow the refusal's recovery (a rebuild, then the deploy). Offer one 
 
 Interrupt the user only for these:
 
-1. Browser sign-in (`choreo login`, or `choreo login --device`), and `choreo github connect` when a create's recovery
-   names it: you run it, the user authorizes the Choreo Cloud app on GitHub in the browser it opens.
+1. Browser sign-in (`choreo login`, or `choreo login --device`), and GitHub for a private repository when a
+   recovery names it: the user installs the Choreo Cloud app on the repository's owner on GitHub, then you run
+   `choreo github connect` and the user authorizes the app in the browser it opens.
 2. No repository route: install `gh`, or paste a repository URL.
 3. The plan go-ahead, with every question about the requirement bundled in; for code already in a repository, its
    questions one per turn, ending with consent to the code changes.

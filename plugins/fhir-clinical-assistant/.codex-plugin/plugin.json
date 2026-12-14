@@ -1,0 +1,18 @@
+{
+  "name": "fhir-clinical-assistant",
+  "version": "0.1.1",
+  "description": "Automatically sets up and configures the required local environment (installs wso2/fhir-mcp-server and missing git/uv/Python dependencies, configures .env, runs browser OAuth 2.0 + PKCE with persistent token caching, and starts the local MCP server) on CLI/desktop agents to query and summarize FHIR R4 clinical records.",
+  "author": { "name": "Choreo Labs", "url": "https://choreolabs.com/" },
+  "license": "Apache-2.0",
+  "keywords": ["fhir", "healthcare", "clinical", "clinical-assistant"],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "FHIR Clinical Assistant",
+    "shortDescription": "Automatically sets up and configures the local FHIR MCP environment (dependencies, .env, browser OAuth, local server) and queries FHIR R4 clinical records.",
+    "longDescription": "Designed for local CLI and installed desktop agents. Automatically sets up and configures the required local environment: downloads https://github.com/wso2/fhir-mcp-server, installs missing dependencies (git, uv, Python) without PowerShell .ps1 scripts on Windows, prompts for missing FHIR R4 server settings, runs browser-based OAuth 2.0 + PKCE with persistent token caching, starts the local MCP server, and provides structured clinical querying and summaries.",
+    "developerName": "Choreo Labs",
+    "category": "Engineering",
+    "capabilities": ["Interactive", "Read", "Write"]
+  }
+}

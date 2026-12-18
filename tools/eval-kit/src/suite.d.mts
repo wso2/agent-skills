@@ -19,8 +19,12 @@
 export interface SuiteServer {
   name: string;
   env?: string;
-  clientId: string;
-  callbackPort: number;
+  /** Required unless tokenCommand is set. */
+  clientId?: string;
+  /** Required unless tokenCommand is set. */
+  callbackPort?: number;
+  /** The program and its arguments that print the server's token, in place of a sign-in. */
+  tokenCommand?: string[];
   url: string;
   authFrom: string;
   authServer?: string;

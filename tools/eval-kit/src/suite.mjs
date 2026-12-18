@@ -18,7 +18,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { checkResource, checkUrl } from './url.mjs';
+import { checkResource, checkTokenCommand, checkUrl } from './url.mjs';
 
 export const SUITE_DIR = process.cwd();
 export const RESULTS_DIR = path.join(SUITE_DIR, 'results');
@@ -88,8 +88,13 @@ function validateServers(servers) {
     const at = `server ${s.name ?? '(no name)'}`;
     if (typeof s.name !== 'string' || !NAME.test(s.name)) throw new SuiteError(`${at}: name must match ${NAME}`);
     if (s.env !== undefined && (typeof s.env !== 'string' || !ENV.test(s.env))) throw new SuiteError(`${at}: env must match ${ENV}`);
-    if (typeof s.clientId !== 'string' || !s.clientId) throw new SuiteError(`${at}: clientId is required`);
-    if (!Number.isInteger(s.callbackPort) || s.callbackPort < 1 || s.callbackPort > 65535) throw new SuiteError(`${at}: callbackPort must be 1-65535`);
+    // A server whose token comes from a command never signs in, so its sign-in fields are optional and unused.
+    const command = s.tokenCommand !== undefined;
+    if (command) checkTokenCommand(s.tokenCommand, `${at} tokenCommand`);
+    if ((!command || s.clientId !== undefined) && (typeof s.clientId !== 'string' || !s.clientId)) throw new SuiteError(`${at}: clientId is required`);
+    if ((!command || s.callbackPort !== undefined) && (!Number.isInteger(s.callbackPort) || s.callbackPort < 1 || s.callbackPort > 65535)) {
+      throw new SuiteError(`${at}: callbackPort must be 1-65535`);
+    }
     if (typeof s.url !== 'string' || !s.url) throw new SuiteError(`${at}: url is required`);
     checkUrl(s.url, `${at} url`);
     checkUrl(s.authFrom, `${at} authFrom`);

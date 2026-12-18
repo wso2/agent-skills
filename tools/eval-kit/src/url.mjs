@@ -49,3 +49,9 @@ export function checkResource(resource, scope, step = 'resource') {
   }
   if (scope !== undefined && (typeof scope !== 'string' || !SCOPE.test(scope))) throw new LoginError(step, `scope must be scope tokens separated by one space: ${scope}`);
 }
+
+export function checkTokenCommand(command, step = 'tokenCommand') {
+  if (!Array.isArray(command) || !command.length || !command.every((a) => typeof a === 'string' && a !== '' && !a.includes('\0'))) {
+    throw new LoginError(step, 'must be a non-empty array of non-empty strings: the program, then its arguments');
+  }
+}

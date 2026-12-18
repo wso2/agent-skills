@@ -23,11 +23,13 @@ import http from 'node:http';
 import path from 'node:path';
 import { redact } from './redact.mjs';
 import { loadSuite, requireSuiteDir, STATE_DIR, suitePaths } from './suite.mjs';
-import { checkResource, checkUrl, LoginError } from './url.mjs';
+import { checkResource, checkTokenCommand, checkUrl, LoginError } from './url.mjs';
 
-export { checkResource, checkUrl, LoginError };
+export { checkResource, checkTokenCommand, checkUrl, LoginError };
 
 const TIMEOUT_MS = 30_000;
+const COMMAND_MAX_BYTES = 64 * 1024;
+const BEARER_TOKEN = /^[\x21-\x7e]+$/;
 const CALLBACK_TIMEOUT_MS = 300_000;
 const LOCK_STALE_MS = CALLBACK_TIMEOUT_MS + 60_000;
 const STATE_FILE = /^[0-9a-f]{16}\.json(\.lock|\.\d+\.tmp)?$/;
@@ -298,7 +300,65 @@ function signIn(server, authServer) {
   return s;
 }
 
-export async function getToken(server, { browser = true, openUrl = openInBrowser, minTtl = 60, force = false, stateDir = STATE_DIR, authServer } = {}) {
+// The token a server's tokenCommand prints. Run without a shell, in cwd, each time a token is needed; nothing is
+// cached. Errors name the server and the exit, never what the command printed on stdout.
+async function commandToken(server, { cwd = process.cwd(), timeoutMs = TIMEOUT_MS } = {}) {
+  const name = server.name ?? 'default';
+  const step = `${name} tokenCommand`;
+  checkTokenCommand(server.tokenCommand, step);
+  const [file, ...args] = server.tokenCommand;
+  const { code, signal, stdout, stderr, overflow, timedOut, error } = await new Promise((resolve) => {
+    const out = [];
+    let size = 0;
+    let err = '';
+    let tooBig = false;
+    let late = false;
+    let child;
+    try {
+      child = spawn(file, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'], shell: false, windowsHide: true });
+    } catch (e) {
+      resolve({ error: e });
+      return;
+    }
+    const timer = setTimeout(() => {
+      late = true;
+      child.kill('SIGKILL');
+    }, timeoutMs);
+    child.stdout.on('data', (b) => {
+      size += b.length;
+      if (size > COMMAND_MAX_BYTES) {
+        tooBig = true;
+        child.kill('SIGKILL');
+      } else out.push(b);
+    });
+    child.stderr.on('data', (b) => {
+      if (err.length < 4096) err += b;
+    });
+    child.on('error', (e) => {
+      clearTimeout(timer);
+      resolve({ error: e });
+    });
+    child.on('close', (c, sig) => {
+      clearTimeout(timer);
+      resolve({ code: c, signal: sig, stdout: Buffer.concat(out).toString('utf8'), stderr: err, overflow: tooBig, timedOut: late });
+    });
+  });
+  if (error) throw new LoginError(step, `cannot run ${file}: ${error.code ?? error.message}`);
+  if (timedOut) throw new LoginError(step, `${file} gave no token within ${timeoutMs / 1000} s`);
+  if (overflow) throw new LoginError(step, `${file} printed more than ${COMMAND_MAX_BYTES} bytes`);
+  if (code !== 0) {
+    const first = redact(stderr.trim().split('\n')[0] ?? '').slice(0, 200);
+    throw new LoginError(step, `${file} exited ${code ?? signal}${first ? `: ${first}` : ''}`);
+  }
+  const token = stdout.trim();
+  if (!BEARER_TOKEN.test(token)) throw new LoginError(step, `${file} printed no token: stdout must be one token with no spaces`);
+  const exp = jwtExp(token);
+  if (typeof exp === 'number' && exp <= now()) throw new LoginError(step, `${file} printed a token that has expired`);
+  return { token, expiresAt: typeof exp === 'number' ? exp : now(), via: 'command' };
+}
+
+export async function getToken(server, { browser = true, openUrl = openInBrowser, minTtl = 60, force = false, stateDir = STATE_DIR, authServer, cwd, commandTimeoutMs } = {}) {
+  if (server.tokenCommand !== undefined) return commandToken(server, { cwd, timeoutMs: commandTimeoutMs });
   const s = signIn(server, authServer);
   const file = stateFile(s, stateDir);
   if (!force) {
@@ -351,13 +411,17 @@ export async function loginMain(args, { dir } = {}) {
   if (!s.servers.length) throw new LoginError('usage', 'suite.json has no MCP servers');
   const servers = pickServers(s.servers, args);
   if (args.includes('--logout')) {
-    for (const server of servers) logout(server, stateDir);
+    for (const server of servers) if (server.tokenCommand === undefined) logout(server, stateDir);
     console.log(`signed out of ${servers.map((x) => x.name).join(', ')}`);
     return 0;
   }
   let failed = 0;
   const forced = new Set();
   for (const server of servers) {
+    if (server.tokenCommand !== undefined) {
+      console.log(`${server.name}: its token comes from tokenCommand; no sign-in`);
+      continue;
+    }
     try {
       const file = stateFile(signIn(server), stateDir);
       const force = args.includes('--force') && !forced.has(file);

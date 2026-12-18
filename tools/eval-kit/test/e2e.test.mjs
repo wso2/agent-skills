@@ -110,6 +110,7 @@ let toolsVersion = 1;
 let root;
 let suite;
 let legacy;
+let command;
 let kit;
 
 const tools = () => [{ name: 'list_agents', description: `Lists agents (v${toolsVersion}).`, inputSchema: { type: 'object' } }];
@@ -199,6 +200,9 @@ before(async () => {
   const server = { name: 'fix', env: 'FIX_MCP', clientId: 'fix-client', callbackPort: 1, url: mcpUrl };
   suite = makeSuite('suite', FILES, { servers: [server], pass: '2of3', budgetUsd: 5, gitScope: '..', stateDir: '../suite-state', flags: { mutate: { env: 'EVAL_MUTATE' }, mode: { env: 'EVAL_MODE', value: 'fast' } } });
   legacy = makeSuite('legacy', LEGACY_FILES, { server: 'fix', env: 'FIX_MCP', clientId: 'fix-client', callbackPort: 1, url: mcpUrl });
+  command = makeSuite('command', { ...LEGACY_FILES, 'token.mjs': `process.stdout.write('${TOKEN}\\n');` },
+    { servers: [{ name: 'fix', env: 'FIX_MCP', url: mcpUrl, tokenCommand: [process.execPath, 'token.mjs'] }] });
+  fs.rmSync(path.join(command, '.state'), { recursive: true, force: true });
   kit = kitIn(suite);
 });
 
@@ -331,4 +335,21 @@ test('e2e: a legacy single-server product suite runs unchanged and compares with
   const diff = await run('tools', '--diff');
   assert.equal(diff.code, 0, diff.err);
   assert.match(diff.out, new RegExp(`\\[fix\\] no tool changes since ${old}`));
+});
+
+test('e2e: a server whose token comes from tokenCommand runs with no sign-in and no token cache', { skip, timeout: 120_000 }, async () => {
+  const r = await kitIn(command)('eval', '--no-compare', '--repeat', '1');
+  assert.equal(r.code, 0, r.out + r.err);
+  assert.match(r.out, /list-agents: 1\/1 PASS/);
+  assert.ok(!(r.out + r.err).includes(TOKEN));
+  const results = path.join(command, 'results');
+  const [id] = fs.readdirSync(results).filter((d) => d.startsWith('eval-'));
+  const meta = JSON.parse(fs.readFileSync(path.join(results, id, 'meta.json'), 'utf8'));
+  assert.equal(meta.servers.fix.auth, 'command');
+  assert.ok(meta.servers.fix.tools.before && meta.servers.fix.tools.before === meta.servers.fix.tools.after);
+  assert.deepEqual(meta.flags, { partial: false, tainted: false, errored: false });
+  assert.ok(!JSON.stringify(meta).includes(TOKEN) && !JSON.stringify(meta).includes('token.mjs'));
+  const calls = fs.readFileSync(path.join(results, id, 'calls.log'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+  assert.ok(calls.every((c) => c.hasToken && c.url === mcpUrl));
+  assert.ok(!fs.existsSync(path.join(command, '.state')), 'no token cache is written');
 });

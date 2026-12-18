@@ -69,9 +69,10 @@ export async function doctorMain(args, { dir } = {}) {
 
   for (const server of s.servers) {
     try {
-      const { token, expiresAt } = await getToken(server, { browser: false, stateDir: p.state });
+      const { token, expiresAt, via } = await getToken(server, { browser: false, stateDir: p.state, cwd: s.dir });
       const tools = await listTools(server.url, token);
-      ok(`${server.name}: signed in (expires in ${expiresAt - Math.floor(Date.now() / 1000)} s), ${tools.length} tools at ${server.url}`);
+      const how = via === 'command' ? 'token from tokenCommand' : `signed in (expires in ${expiresAt - Math.floor(Date.now() / 1000)} s)`;
+      ok(`${server.name}: ${how}, ${tools.length} tools at ${server.url}`);
     } catch (e) {
       fail(`${server.name}: ${redact(e.message)}`);
     }

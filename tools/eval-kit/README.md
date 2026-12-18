@@ -38,6 +38,7 @@ The kit takes the suite from the current directory and keeps its data there: `.s
 | `servers[].clientId`, `callbackPort` | public OAuth client (PKCE) and its loopback port `http://127.0.0.1:<port>/callback` |
 | `servers[].url`, `authFrom` | MCP server, and the MCP whose OAuth metadata the sign-in follows if not `url` |
 | `servers[].authServer` | optional issuer URL of the expected authorization server. `eval-kit login`, `doctor`, `eval` and `tools` refuse a sign-in from another server and do not reuse a token that it did not issue |
+| `servers[].tokenCommand` | optional program and arguments, for example `["./scripts/token", "my-server"]`, that print the server's token in place of a sign-in. Then `clientId` and `callbackPort` are optional. See [Token from a command](#token-from-a-command) |
 | `servers[].resource`, `scope` | optional audience (an absolute URI, for example `urn:wso2:cloud`) and space-separated scopes, default `openid`. See [Sign-in to a named resource](#sign-in-to-a-named-resource) |
 | `conditions` | `--conditions=<c>` for promptfoo's node process (TypeScript providers loaded by tsx) |
 | `flags` | `eval-kit eval --<name> [value]` sets `env` (`EVAL_*`) for promptfoo; the value defaults to `value`, else `1` |
@@ -64,6 +65,22 @@ By default the sign-in reads the MCP server's protected resource metadata (RFC 9
 - `scope` without `resource` is refused. A server without `resource` signs in as before.
 
 `getToken` takes the same fields, and `url` is optional when `resource` is set.
+
+### Token from a command
+
+Where nobody can sign in in a browser, such as a CI job or a Kubernetes Job that gets its tokens from a service, give a server `tokenCommand`. Set it in `suite.local.json` to leave the committed `suite.json` as it is:
+
+```json
+{ "servers": [{ "name": "agent-platform", "tokenCommand": ["./scripts/job-token", "agent-platform"] }] }
+```
+
+- Every command that needs the server's token (`eval` before and after the run, `tools`, `doctor`) runs the program, without a shell, in the suite folder, and uses what it prints on stdout as the bearer token. It must exit 0 within 30 s and print one token, at most 64 KiB, with no spaces.
+- Nothing is cached and nothing is refreshed: the program runs each time a token is needed, so it can hand out a fresh one.
+- No sign-in, so no resource metadata, `authServer`, `resource` or `scope` check; those fields are ignored. The URL rules still apply.
+- An error names the server and the program's exit and the first line of its stderr (redacted), never its stdout.
+- `eval-kit login` skips the server. `meta.json` records `auth: "command"` for it, never the command. `compare` still compares by URL.
+- With `env`, promptfoo gets the token as `<env>_TOKEN` for the whole run, and `eval` warns when it expires in less than 30 minutes. Without `env` the suite's own code gets its tokens.
+- `getToken(server, { cwd })` runs it the same way for code inside promptfoo, and returns `via: 'command'`. `expiresAt` is the JWT's `exp`, else the current time.
 
 ## Install
 
@@ -115,7 +132,7 @@ defaultTest:
 - `eval-kit compare [A] [B] [--json]`: by default the baseline, else the previous run, against the latest.
 - `eval-kit pin <ref>`: makes that run the baseline.
 - `eval-kit tools [--server N] [--diff [ref]]`: the current `tools/list`, or the fields changed since a run.
-- `eval-kit login [--server N] [--force] [--no-browser] [--logout [--all]]`.
+- `eval-kit login [--server N] [--force] [--no-browser] [--logout [--all]]`. It skips servers with `tokenCommand`.
 - `eval-kit doctor`: node, promptfoo and SDK versions, git-ignores, each server's sign-in and `tools/list`.
 - `eval-kit view`: promptfoo's viewer on 127.0.0.1. `eval-kit promptfoo <args>`: any other promptfoo command, same environment.
 
@@ -145,6 +162,7 @@ A ref is an eval id, a label (the latest run with it), `latest` or `baseline`. A
 ## Safety
 
 - Everything the kit writes is owner-only (umask 077). `.promptfoo/` and `results/` hold prompts, replies and tool data; keep them out of git.
+- A `tokenCommand` runs with the kit's own environment and the user's rights, like the suite's other code: keep it in files you trust. Its stdout is never printed or stored.
 - `.state/` holds OAuth tokens, written atomically under a per-file lock. A server with `env` gets its token into promptfoo only as `<env>_TOKEN`, used literally as `Bearer ${<env>_TOKEN}`, so promptfoo never stores it; on macOS `ps eww` shows a process's environment to the same user. A server without `env` keeps its token out of promptfoo's environment.
 - promptfoo gets only an allow-listed environment (no `ANTHROPIC_API_KEY`, no `NODE_OPTIONS`), `DOTENV_PATH=/dev/null` so no `.env` is read, and telemetry, update checks, sharing, remote generation, log files and its cache off.
 - No retries: `PROMPTFOO_DISABLE_ADAPTIVE_SCHEDULER=1` and `capped.js` handles its own, so a rate-limited or `429` call is an ERROR row, not a duplicate run.

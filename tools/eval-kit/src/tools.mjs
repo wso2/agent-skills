@@ -152,7 +152,7 @@ export async function toolsMain(args, { dir } = {}) {
   }
   const all = {};
   for (const server of servers) {
-    const { token } = await getToken(server, { stateDir: p.state });
+    const { token } = await getToken(server, { stateDir: p.state, cwd: s.dir });
     const tools = await listTools(server.url, token);
     if (!snapshots) {
       all[server.name] = tools;

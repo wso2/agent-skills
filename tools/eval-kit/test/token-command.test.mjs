@@ -105,6 +105,33 @@ test('getToken refuses a failing, empty, spaced, oversized, expired or slow comm
   await assert.rejects(getToken(server([path.join(d, 'missing')]), { cwd: d }), /cannot run .*missing: ENOENT/);
 });
 
+test('a timeout stops the program and what it started, even while that still holds the pipes', async () => {
+  const d = dir();
+  const name = script(d, 'spawner.mjs', `import { spawn } from 'node:child_process'; import fs from 'node:fs';
+const c = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { stdio: 'inherit' });
+fs.writeFileSync('grandchild.pid', String(c.pid));
+setTimeout(() => {}, 60000);`);
+  const started = Date.now();
+  await assert.rejects(getToken(server([node, name]), { cwd: d, commandTimeoutMs: 1000 }), /gave no token within 1 s/);
+  assert.ok(Date.now() - started < 5000, 'the wait ends at the timeout');
+  if (process.platform !== 'win32') {
+    const pid = Number(fs.readFileSync(path.join(d, 'grandchild.pid'), 'utf8'));
+    await new Promise((r) => setTimeout(r, 200));
+    assert.throws(() => process.kill(pid, 0), { code: 'ESRCH' }, 'the program it started is stopped too');
+  }
+});
+
+test('the legacy single-server form takes a top-level tokenCommand', () => {
+  const d = dir();
+  fs.writeFileSync(path.join(d, 'suite.json'), JSON.stringify({ server: 'fix', clientId: 'c', callbackPort: 1, url: 'https://a.example.com/mcp' }));
+  fs.writeFileSync(path.join(d, 'suite.local.json'), JSON.stringify({ tokenCommand: ['./token'] }));
+  assert.deepEqual(loadSuite(d, {}).servers[0].tokenCommand, ['./token']);
+  fs.writeFileSync(path.join(d, 'suite.json'), JSON.stringify({ server: 'fix', url: 'https://a.example.com/mcp', tokenCommand: ['./token'] }));
+  fs.rmSync(path.join(d, 'suite.local.json'));
+  const s = loadSuite(d, {});
+  assert.deepEqual([s.servers[0].tokenCommand, s.tokenCommand], [['./token'], undefined]);
+});
+
 test('login skips a server whose token comes from a command', async () => {
   const d = dir();
   fs.writeFileSync(path.join(d, 'promptfooconfig.yaml'), 'prompts: []\n');

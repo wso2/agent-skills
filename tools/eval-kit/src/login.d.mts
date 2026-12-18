@@ -16,6 +16,8 @@
  * under the License.
  */
 
+import type { SuiteServer } from './suite.mjs';
+
 interface SignIn {
   name?: string;
   authFrom?: string;
@@ -60,11 +62,11 @@ export class LoginError extends Error {
   step: string;
 }
 
-export function getToken(server: Server, options?: TokenOptions): Promise<Token>;
+export function getToken(server: Server | SuiteServer, options?: TokenOptions): Promise<Token>;
 export function checkUrl(url: string, step?: string): URL;
 export function checkTokenCommand(command: unknown, step?: string): void;
 export function checkResource(resource: string | undefined, scope: string | undefined, step?: string): void;
 export function statePath(url: string, clientId: string, stateDir?: string): string;
-export function logout(server: Server, stateDir?: string): void;
+export function logout(server: Server | SuiteServer, stateDir?: string): void;
 export function logoutAll(stateDir?: string): number;
 export function loginMain(args: string[], options?: { dir?: string }): Promise<number>;

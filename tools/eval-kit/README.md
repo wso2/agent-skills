@@ -47,7 +47,7 @@ The kit takes the suite from the current directory and keeps its data there: `.s
 | `gitScope` | path whose git head and dirty state go into `meta.json` |
 | `stateDir` | token folder relative to the suite: inside `gitScope` when set, else inside the suite folder; default `.state` |
 
-Names, ports and env prefixes must be unique, and every URL must be https, or http on a local host. Other keys are kept for the suite's own code. `suite.local.json` is merged key by key; its `servers` merge by name. The legacy single-server form (`server`, `env`, `clientId`, `callbackPort`, `url`, `authFrom`, `authServer`, `resource`, `scope` at the top level) still works. In a suite with exactly one server, `MCP_URL` and `MCP_AUTH_FROM` override its `url` and `authFrom`; with more servers they are refused, so set URLs in `suite.local.json`.
+Names, ports and env prefixes must be unique, and every URL must be https, or http on a local host. Other keys are kept for the suite's own code. `suite.local.json` is merged key by key; its `servers` merge by name. The legacy single-server form (`server`, `env`, `clientId`, `callbackPort`, `url`, `authFrom`, `authServer`, `resource`, `scope`, `tokenCommand` at the top level) still works. In a suite with exactly one server, `MCP_URL` and `MCP_AUTH_FROM` override its `url` and `authFrom`; with more servers they are refused, so set URLs in `suite.local.json`.
 
 ### Sign-in to a named resource
 
@@ -74,13 +74,13 @@ Where nobody can sign in in a browser, such as a CI job or a Kubernetes Job that
 { "servers": [{ "name": "agent-platform", "tokenCommand": ["./scripts/job-token", "agent-platform"] }] }
 ```
 
-- Every command that needs the server's token (`eval` before and after the run, `tools`, `doctor`) runs the program, without a shell, in the suite folder, and uses what it prints on stdout as the bearer token. It must exit 0 within 30 s and print one token, at most 64 KiB, with no spaces.
+- Every command that needs the server's token (`eval` before and after the run, `tools`, `doctor`) runs the program, without a shell, in the suite folder, and uses what it prints on stdout as the bearer token. It must exit 0 within 30 s and print one token, at most 64 KiB, with no spaces. On a timeout or more output, the kit stops the program and everything it started (its process group, except on Windows).
 - Nothing is cached and nothing is refreshed: the program runs each time a token is needed, so it can hand out a fresh one.
 - No sign-in, so no resource metadata, `authServer`, `resource` or `scope` check; those fields are ignored. The URL rules still apply.
 - An error names the server and the program's exit and the first line of its stderr (redacted), never its stdout.
 - `eval-kit login` skips the server. `meta.json` records `auth: "command"` for it, never the command. `compare` still compares by URL.
 - With `env`, promptfoo gets the token as `<env>_TOKEN` for the whole run, and `eval` warns when it expires in less than 30 minutes. Without `env` the suite's own code gets its tokens.
-- `getToken(server, { cwd })` runs it the same way for code inside promptfoo, and returns `via: 'command'`. `expiresAt` is the JWT's `exp`, else the current time.
+- `getToken(server, { cwd })` runs it for code inside promptfoo too, and returns `via: 'command'`. `expiresAt` is the JWT's `exp`, else the current time. Inside promptfoo the program sees only promptfoo's allow-listed environment (`PATH`, `HOME`, the locale and the kit's own variables), not the variables the kit itself had, so it should read anything else it needs from files.
 
 ## Install
 
@@ -162,7 +162,7 @@ A ref is an eval id, a label (the latest run with it), `latest` or `baseline`. A
 ## Safety
 
 - Everything the kit writes is owner-only (umask 077). `.promptfoo/` and `results/` hold prompts, replies and tool data; keep them out of git.
-- A `tokenCommand` runs with the kit's own environment and the user's rights, like the suite's other code: keep it in files you trust. Its stdout is never printed or stored.
+- A `tokenCommand` runs with the user's rights, like the suite's other code: keep it in files you trust. Run by the kit, it gets the kit's own environment; run by `getToken` inside promptfoo, only promptfoo's allow-listed one. Its stdout is never printed or stored.
 - `.state/` holds OAuth tokens, written atomically under a per-file lock. A server with `env` gets its token into promptfoo only as `<env>_TOKEN`, used literally as `Bearer ${<env>_TOKEN}`, so promptfoo never stores it; on macOS `ps eww` shows a process's environment to the same user. A server without `env` keeps its token out of promptfoo's environment.
 - promptfoo gets only an allow-listed environment (no `ANTHROPIC_API_KEY`, no `NODE_OPTIONS`), `DOTENV_PATH=/dev/null` so no `.env` is read, and telemetry, update checks, sharing, remote generation, log files and its cache off.
 - No retries: `PROMPTFOO_DISABLE_ADAPTIVE_SCHEDULER=1` and `capped.js` handles its own, so a rate-limited or `429` call is an ERROR row, not a duplicate run.

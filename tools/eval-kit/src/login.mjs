@@ -311,37 +311,50 @@ async function commandToken(server, { cwd = process.cwd(), timeoutMs = TIMEOUT_M
     const out = [];
     let size = 0;
     let err = '';
-    let tooBig = false;
-    let late = false;
+    let settled = false;
     let child;
+    // The program gets its own process group (not on Windows), so a timeout or an overflow also stops what it
+    // started, such as a curl in a shell script. The wait ends there too: 'close' would wait for every holder of
+    // the pipes.
+    const stop = () => {
+      try {
+        if (child.pid !== undefined && process.platform !== 'win32') process.kill(-child.pid, 'SIGKILL');
+        else child.kill('SIGKILL');
+      } catch {
+        child.kill('SIGKILL');
+      }
+      child.stdout.destroy();
+      child.stderr.destroy();
+    };
+    const finish = (result) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(result);
+    };
     try {
-      child = spawn(file, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'], shell: false, windowsHide: true });
+      child = spawn(file, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'], shell: false, windowsHide: true, detached: process.platform !== 'win32' });
     } catch (e) {
       resolve({ error: e });
       return;
     }
     const timer = setTimeout(() => {
-      late = true;
-      child.kill('SIGKILL');
+      stop();
+      finish({ timedOut: true });
     }, timeoutMs);
     child.stdout.on('data', (b) => {
       size += b.length;
-      if (size > COMMAND_MAX_BYTES) {
-        tooBig = true;
-        child.kill('SIGKILL');
-      } else out.push(b);
+      if (size <= COMMAND_MAX_BYTES) out.push(b);
+      else if (!settled) {
+        stop();
+        finish({ overflow: true });
+      }
     });
     child.stderr.on('data', (b) => {
       if (err.length < 4096) err += b;
     });
-    child.on('error', (e) => {
-      clearTimeout(timer);
-      resolve({ error: e });
-    });
-    child.on('close', (c, sig) => {
-      clearTimeout(timer);
-      resolve({ code: c, signal: sig, stdout: Buffer.concat(out).toString('utf8'), stderr: err, overflow: tooBig, timedOut: late });
-    });
+    child.on('error', (e) => finish({ error: e }));
+    child.on('close', (c, sig) => finish({ code: c, signal: sig, stdout: Buffer.concat(out).toString('utf8'), stderr: err }));
   });
   if (error) throw new LoginError(step, `cannot run ${file}: ${error.code ?? error.message}`);
   if (timedOut) throw new LoginError(step, `${file} gave no token within ${timeoutMs / 1000} s`);

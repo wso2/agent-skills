@@ -40,7 +40,7 @@ const FLAG_NAME = /^[a-z][a-z0-9-]*$/;
 const FLAG_ENV = /^EVAL_[A-Z0-9_]+$/;
 const RESERVED_FLAG_ENV = /^(EVAL_KIT_|EVAL_BUDGET_USD$)/;
 const KIT_FLAGS = new Set(['label', 'note', 'budget', 'no-compare', 'filter-failing', 'repeat', 'output', 'config', 'description', 'help']);
-const LEGACY = ['server', 'env', 'clientId', 'callbackPort', 'url', 'authFrom', 'authServer', 'resource', 'scope'];
+const LEGACY = ['server', 'env', 'clientId', 'callbackPort', 'url', 'authFrom', 'authServer', 'resource', 'scope', 'tokenCommand'];
 const PASS_RULES = new Set(['2of3', 'all']);
 
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);

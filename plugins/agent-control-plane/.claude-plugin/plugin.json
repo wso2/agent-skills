@@ -1,0 +1,13 @@
+{
+  "name": "agent-control-plane",
+  "version": "0.1.0",
+  "description": "Skill for driving WSO2 Agent Control Plane (AMP 2.x) through the amctl CLI — install, log in, register external agents, connect them to LLM providers and MCP proxies through the AI Gateway, apply resource documents, and triage missing traces.",
+  "author": {
+    "name": "WSO2",
+    "url": "https://wso2.com"
+  },
+  "homepage": "https://github.com/wso2/agent-skills",
+  "repository": "https://github.com/wso2/agent-skills",
+  "license": "Apache-2.0",
+  "keywords": ["agent-control-plane", "amctl", "wso2", "ai-agents", "ai-gateway", "observability"]
+}

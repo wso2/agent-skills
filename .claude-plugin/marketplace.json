@@ -23,6 +23,13 @@
       "tags": ["wso2", "agent-manager", "amctl", "ai-agents", "deployment"]
     },
     {
+      "name": "agent-control-plane",
+      "source": "./plugins/agent-control-plane",
+      "description": "Skill for driving WSO2 Agent Control Plane (AMP 2.x) through the amctl CLI — install, log in, register external agents, connect them to LLM providers and MCP proxies through the AI Gateway, apply resource documents, and triage missing traces.",
+      "category": "development",
+      "tags": ["wso2", "agent-control-plane", "amctl", "ai-agents", "ai-gateway"]
+    },
+    {
       "name": "asgardeo",
       "source": "./plugins/asgardeo",
       "description": "Skill for managing Asgardeo through the asg CLI — install and authenticate, manage applications, users, groups, roles, identity providers, API resources, scopes, branding, organizations, and agents, then integrate the Asgardeo SDK into your app.",

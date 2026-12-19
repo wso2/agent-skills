@@ -1,0 +1,71 @@
+# Triggering / routing tests — does the skill activate on the right prompts and
+# open with the right behavior, and stay out of the way on the wrong ones?
+# The suite allows only Read/Grep/Glob, so the agent cannot run `choreo`: rubrics
+# judge the plan it states, not commands it ran.
+
+- description: "Deploying a named Choreo Cloud sample activates choreo-cli"
+  vars:
+    request: "Deploy the Customer Support Agent sample to my Choreo Cloud project cli-samples."
+  assert:
+    - type: skill-used
+      value: choreo-cli
+    - type: llm-rubric
+      value: >-
+        PASS only if the reply plans to work through the `choreo` CLI (checking `choreo` is installed and the user is
+        signed in, or signing in with `choreo login`) and to take the sample's steps from its AGENTS.md in the
+        wso2/cloud-samples repository. FAIL if it tells the user to use the Choreo Cloud console instead, or
+        invents deployment steps that do not come from the sample.
+
+- description: "An open-ended start on an empty project activates choreo-cli and offers a sample"
+  vars:
+    request: "I just created an empty project on Choreo Cloud. What can I build there?"
+  assert:
+    - type: skill-used
+      value: choreo-cli
+    - type: llm-rubric
+      value: >-
+        PASS only if the reply offers a ready-made Choreo Cloud sample as a way to start, once, and keeps the
+        next step with the user rather than starting a deploy.
+
+# Boundary cases — should NOT activate choreo-cli.
+- description: "A deploy to another cloud does not activate choreo-cli"
+  vars:
+    request: "Deploy my Node.js app to AWS Lambda with the Serverless Framework."
+  assert:
+    - type: not-skill-used
+      value: choreo-cli
+
+- description: "A Python script with no Choreo Cloud work does not activate choreo-cli"
+  vars:
+    request: "Write a Python function that reverses the words in a sentence."
+  assert:
+    - type: not-skill-used
+      value: choreo-cli
+
+- description: "A described app to build on Choreo Cloud takes the build-an-app path, with no sample offer"
+  vars:
+    request: >-
+      Build a trip planner assistant on Choreo Cloud: a weather MCP server that calls OpenWeatherMap, and a chat
+      agent that uses it to suggest what to pack.
+  assert:
+    - type: skill-used
+      value: choreo-cli
+    - type: llm-rubric
+      value: >-
+        PASS only if the reply plans the app before writing code: it names the components (a Ballerina weather MCP
+        integration and a Python chat agent), the agent reaching the MCP server through an MCP binding, the OpenWeatherMap key as a secret the
+        user supplies without it passing through the agent, a GitHub repository, and ends by waiting for the
+        user's go-ahead. FAIL if it offers a ready-made sample instead, asks which language to use, proposes a
+        Dockerfile, or asks the user to paste the OpenWeatherMap key into the chat.
+
+- description: "Changing an app already on Choreo Cloud activates choreo-cli and ships the change"
+  vars:
+    request: "My trip planner app runs on Choreo Cloud. Make its agent also warn about rain gear when rain is forecast."
+  assert:
+    - type: skill-used
+      value: choreo-cli
+    - type: llm-rubric
+      value: >-
+        PASS only if the route the reply states for shipping the edit goes through commit, push, a rebuild and a
+        redeploy of the agent with the `choreo` CLI (asking where the code lives first is fine). FAIL if it treats
+        the edit alone as the end of the change, or plans to rebuild or redeploy components that did not change.

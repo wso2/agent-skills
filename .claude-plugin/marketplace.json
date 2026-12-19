@@ -54,6 +54,13 @@
       "description": "WSO2 Healthcare skills: write services and integrations in Ballerina for healthcare applications, including HL7v2 and FHIR support.",
       "category": "development",
       "tags": ["wso2", "healthcare", "mirth", "ballerina", "hl7v2", "fhir"]
+    },
+    {
+      "name": "choreo-cli",
+      "source": "./plugins/choreo-cli",
+      "description": "Skill for Choreo Cloud through the choreo CLI — sign in, create, build, deploy and inspect integrations and AI agents, keep API keys with the user, and deploy Choreo Cloud samples end to end.",
+      "category": "development",
+      "tags": ["wso2", "choreo", "choreo-cloud", "ai-agents", "samples"]
     }
   ]
 }

@@ -16,6 +16,8 @@
  * under the License.
  */
 
+import type { SuiteServer } from './suite.mjs';
+
 interface SignIn {
   name?: string;
   authFrom?: string;
@@ -25,7 +27,16 @@ interface SignIn {
   scope?: string;
 }
 
-export type Server = SignIn & ({ url: string; resource?: string } | { url?: string; resource: string });
+/** A server whose token comes from a command: the program, then its arguments. It never signs in. */
+interface CommandToken {
+  name?: string;
+  url?: string;
+  tokenCommand: string[];
+  clientId?: string;
+  callbackPort?: number;
+}
+
+export type Server = (SignIn & ({ url: string; resource?: string } | { url?: string; resource: string })) | CommandToken;
 
 export interface TokenOptions {
   browser?: boolean;
@@ -34,22 +45,28 @@ export interface TokenOptions {
   force?: boolean;
   stateDir?: string;
   authServer?: string;
+  /** Working folder of a tokenCommand; default the current folder. */
+  cwd?: string;
+  /** How long a tokenCommand may run; default 30 000 ms. */
+  commandTimeoutMs?: number;
 }
 
 export interface Token {
   token: string;
+  /** For a tokenCommand: the JWT's exp, else the current time. */
   expiresAt: number;
-  via: 'cache' | 'refresh' | 'browser';
+  via: 'cache' | 'refresh' | 'browser' | 'command';
 }
 
 export class LoginError extends Error {
   step: string;
 }
 
-export function getToken(server: Server, options?: TokenOptions): Promise<Token>;
+export function getToken(server: Server | SuiteServer, options?: TokenOptions): Promise<Token>;
 export function checkUrl(url: string, step?: string): URL;
+export function checkTokenCommand(command: unknown, step?: string): void;
 export function checkResource(resource: string | undefined, scope: string | undefined, step?: string): void;
 export function statePath(url: string, clientId: string, stateDir?: string): string;
-export function logout(server: Server, stateDir?: string): void;
+export function logout(server: Server | SuiteServer, stateDir?: string): void;
 export function logoutAll(stateDir?: string): number;
 export function loginMain(args: string[], options?: { dir?: string }): Promise<number>;

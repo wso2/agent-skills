@@ -108,6 +108,7 @@ export function buildMeta({ evalId, kit, suite, servers, flags, budget, git, sta
       url: s.url,
       ...(s.authFrom && s.authFrom !== s.url && { authFrom: s.authFrom }),
       ...(s.resource && { resource: s.resource, scope: s.scope ?? 'openid' }),
+      ...(s.tokenCommand !== undefined && { auth: 'command' }),
       origin: s.origin,
       tools: { before: s.before ?? null, after: s.after ?? null },
     }])),
@@ -122,8 +123,14 @@ export function buildMeta({ evalId, kit, suite, servers, flags, budget, git, sta
 
 const kitVersion = () => readJson(new URL('../package.json', import.meta.url))?.version ?? 'unknown';
 
-async function snapshot(server, stateDir, minTtl) {
-  const { token } = await getToken(server, { stateDir, minTtl, browser: minTtl > 0 });
+async function snapshot(server, stateDir, minTtl, cwd) {
+  const { token, expiresAt, via } = await getToken(server, { stateDir, minTtl, browser: minTtl > 0, cwd });
+  // A sign-in is refreshed to last minTtl; a command's token is what it is. Only a server with env hands its token to
+  // promptfoo for the whole run, so only then can it expire mid-run.
+  const left = expiresAt - Math.floor(Date.now() / 1000);
+  if (via === 'command' && server.env && minTtl > 0 && left < minTtl) {
+    console.error(`${server.name}: the token from tokenCommand expires in ${left} s; promptfoo gets it as ${server.env}_TOKEN for the whole run`);
+  }
   return { token, tools: await listTools(server.url, token) };
 }
 
@@ -152,7 +159,7 @@ export async function runEval(args, { dir } = {}) {
   const extra = {};
   try {
     for (const server of s.servers) {
-      const { token, tools } = await snapshot(server, p.state, 1800);
+      const { token, tools } = await snapshot(server, p.state, 1800, s.dir);
       servers.push({ ...server, beforeTools: tools, before: hashTools(tools) });
       if (server.env) Object.assign(extra, { [`${server.env}_URL`]: server.url, [`${server.env}_TOKEN`]: token });
     }
@@ -188,7 +195,7 @@ export async function runEval(args, { dir } = {}) {
 
   for (const sv of servers) {
     try {
-      const { tools } = await snapshot(sv, p.state, 0);
+      const { tools } = await snapshot(sv, p.state, 0, s.dir);
       sv.after = hashTools(tools);
       if (sv.after !== sv.before) writeSnapshot(path.join(runDir, 'tools', `${sv.name}.after.json`), tools);
     } catch (e) {

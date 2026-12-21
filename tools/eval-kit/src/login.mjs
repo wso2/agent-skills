@@ -30,6 +30,7 @@ export { checkResource, checkTokenCommand, checkUrl, LoginError };
 const TIMEOUT_MS = 30_000;
 const COMMAND_MAX_BYTES = 64 * 1024;
 const BEARER_TOKEN = /^[\x21-\x7e]+$/;
+const STOP_SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'];
 const CALLBACK_TIMEOUT_MS = 300_000;
 const LOCK_STALE_MS = CALLBACK_TIMEOUT_MS + 60_000;
 const STATE_FILE = /^[0-9a-f]{16}\.json(\.lock|\.\d+\.tmp)?$/;
@@ -307,7 +308,7 @@ async function commandToken(server, { cwd = process.cwd(), timeoutMs = TIMEOUT_M
   const step = `${name} tokenCommand`;
   checkTokenCommand(server.tokenCommand, step);
   const [file, ...args] = server.tokenCommand;
-  const { code, signal, stdout, stderr, overflow, timedOut, error } = await new Promise((resolve) => {
+  const { code, signal, stdout, stderr, overflow, timedOut, interrupted, error } = await new Promise((resolve) => {
     const out = [];
     let size = 0;
     let err = '';
@@ -326,10 +327,26 @@ async function commandToken(server, { cwd = process.cwd(), timeoutMs = TIMEOUT_M
       child.stdout.destroy();
       child.stderr.destroy();
     };
+    // In its own process group, the program does not get the terminal's Ctrl-C. While it runs, a signal that stops
+    // the kit stops the group too. The signal is sent again only if nothing else listens for it, so that the kit
+    // still ends as it would have, and a host that handles it (promptfoo, inside a provider) still decides. The
+    // listener goes first and counts the others before they run, as a one-time host handler removes itself.
+    const onSignal = (sig) => {
+      const others = process.listenerCount(sig) > 0;
+      stop();
+      finish({ interrupted: sig });
+      if (!others) process.kill(process.pid, sig);
+    };
+    const onExit = () => stop();
+    const watch = process.platform !== 'win32';
     const finish = (result) => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
+      if (watch) {
+        for (const sig of STOP_SIGNALS) process.removeListener(sig, onSignal);
+        process.removeListener('exit', onExit);
+      }
       resolve(result);
     };
     try {
@@ -342,6 +359,10 @@ async function commandToken(server, { cwd = process.cwd(), timeoutMs = TIMEOUT_M
       stop();
       finish({ timedOut: true });
     }, timeoutMs);
+    if (watch) {
+      for (const sig of STOP_SIGNALS) process.prependOnceListener(sig, onSignal);
+      process.once('exit', onExit);
+    }
     child.stdout.on('data', (b) => {
       size += b.length;
       if (size <= COMMAND_MAX_BYTES) out.push(b);
@@ -358,6 +379,7 @@ async function commandToken(server, { cwd = process.cwd(), timeoutMs = TIMEOUT_M
   });
   if (error) throw new LoginError(step, `cannot run ${file}: ${error.code ?? error.message}`);
   if (timedOut) throw new LoginError(step, `${file} gave no token within ${timeoutMs / 1000} s`);
+  if (interrupted) throw new LoginError(step, `${file} stopped: the kit got ${interrupted}`);
   if (overflow) throw new LoginError(step, `${file} printed more than ${COMMAND_MAX_BYTES} bytes`);
   if (code !== 0) {
     const first = redact(stderr.trim().split('\n')[0] ?? '').slice(0, 200);
@@ -367,7 +389,8 @@ async function commandToken(server, { cwd = process.cwd(), timeoutMs = TIMEOUT_M
   if (!BEARER_TOKEN.test(token)) throw new LoginError(step, `${file} printed no token: stdout must be one token with no spaces`);
   const exp = jwtExp(token);
   if (typeof exp === 'number' && exp <= now()) throw new LoginError(step, `${file} printed a token that has expired`);
-  return { token, expiresAt: typeof exp === 'number' ? exp : now(), via: 'command' };
+  // A token that is not a JWT has no expiry the kit can read: expiresAt is then only the current time.
+  return typeof exp === 'number' ? { token, expiresAt: exp, via: 'command' } : { token, expiresAt: now(), via: 'command', expiryUnknown: true };
 }
 
 export async function getToken(server, { browser = true, openUrl = openInBrowser, minTtl = 60, force = false, stateDir = STATE_DIR, authServer, cwd, commandTimeoutMs } = {}) {

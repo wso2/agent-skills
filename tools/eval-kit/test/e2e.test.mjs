@@ -342,6 +342,7 @@ test('e2e: a server whose token comes from tokenCommand runs with no sign-in and
   assert.equal(r.code, 0, r.out + r.err);
   assert.match(r.out, /list-agents: 1\/1 PASS/);
   assert.ok(!(r.out + r.err).includes(TOKEN));
+  assert.doesNotMatch(r.err, /expires in/, 'no expiry warning for a token that is not a JWT');
   const results = path.join(command, 'results');
   const [id] = fs.readdirSync(results).filter((d) => d.startsWith('eval-'));
   const meta = JSON.parse(fs.readFileSync(path.join(results, id, 'meta.json'), 'utf8'));

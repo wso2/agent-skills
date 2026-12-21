@@ -124,11 +124,11 @@ export function buildMeta({ evalId, kit, suite, servers, flags, budget, git, sta
 const kitVersion = () => readJson(new URL('../package.json', import.meta.url))?.version ?? 'unknown';
 
 async function snapshot(server, stateDir, minTtl, cwd) {
-  const { token, expiresAt, via } = await getToken(server, { stateDir, minTtl, browser: minTtl > 0, cwd });
+  const { token, expiresAt, via, expiryUnknown } = await getToken(server, { stateDir, minTtl, browser: minTtl > 0, cwd });
   // A sign-in is refreshed to last minTtl; a command's token is what it is. Only a server with env hands its token to
-  // promptfoo for the whole run, so only then can it expire mid-run.
+  // promptfoo for the whole run, so only then can it expire mid-run. A token that is not a JWT has no known expiry.
   const left = expiresAt - Math.floor(Date.now() / 1000);
-  if (via === 'command' && server.env && minTtl > 0 && left < minTtl) {
+  if (via === 'command' && !expiryUnknown && server.env && minTtl > 0 && left < minTtl) {
     console.error(`${server.name}: the token from tokenCommand expires in ${left} s; promptfoo gets it as ${server.env}_TOKEN for the whole run`);
   }
   return { token, tools: await listTools(server.url, token) };

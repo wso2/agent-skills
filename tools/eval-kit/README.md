@@ -74,13 +74,13 @@ Where nobody can sign in in a browser, such as a CI job or a Kubernetes Job that
 { "servers": [{ "name": "agent-platform", "tokenCommand": ["./scripts/job-token", "agent-platform"] }] }
 ```
 
-- Every command that needs the server's token (`eval` before and after the run, `tools`, `doctor`) runs the program, without a shell, in the suite folder, and uses what it prints on stdout as the bearer token. It must exit 0 within 30 s and print one token, at most 64 KiB, with no spaces. On a timeout or more output, the kit stops the program and everything it started (its process group, except on Windows).
+- Every command that needs the server's token (`eval` before and after the run, `tools`, `doctor`) runs the program, without a shell, in the suite folder, and uses what it prints on stdout as the bearer token. It must exit 0 within 30 s and print one token, at most 64 KiB, with no spaces. On a timeout or more output, the kit stops the program and everything it started (its process group, except on Windows). So does Ctrl-C, or another signal that stops the kit (`SIGINT`, `SIGTERM`, `SIGHUP`), while the program runs.
 - Nothing is cached and nothing is refreshed: the program runs each time a token is needed, so it can hand out a fresh one.
 - No sign-in, so no resource metadata, `authServer`, `resource` or `scope` check; those fields are ignored. The URL rules still apply.
 - An error names the server and the program's exit and the first line of its stderr (redacted), never its stdout.
 - `eval-kit login` skips the server. `meta.json` records `auth: "command"` for it, never the command. `compare` still compares by URL.
-- With `env`, promptfoo gets the token as `<env>_TOKEN` for the whole run, and `eval` warns when it expires in less than 30 minutes. Without `env` the suite's own code gets its tokens.
-- `getToken(server, { cwd })` runs it for code inside promptfoo too, and returns `via: 'command'`. `expiresAt` is the JWT's `exp`, else the current time. Inside promptfoo the program sees only promptfoo's allow-listed environment (`PATH`, `HOME`, the locale and the kit's own variables), not the variables the kit itself had, so it should read anything else it needs from files.
+- With `env`, promptfoo gets the token as `<env>_TOKEN` for the whole run, and `eval` warns when it is a JWT that expires in less than 30 minutes. Without `env` the suite's own code gets its tokens.
+- `getToken(server, { cwd })` runs it for code inside promptfoo too, and returns `via: 'command'`. `expiresAt` is the JWT's `exp`; for a token that is not a JWT it is the current time, with `expiryUnknown: true`. Inside promptfoo the program sees only promptfoo's allow-listed environment (`PATH`, `HOME`, the locale and the kit's own variables), not the variables the kit itself had, so it should read anything else it needs from files.
 
 ## Install
 

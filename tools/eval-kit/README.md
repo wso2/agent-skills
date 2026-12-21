@@ -79,8 +79,8 @@ Where nobody can sign in in a browser, such as a CI job or a Kubernetes Job that
 - No sign-in, so no resource metadata, `authServer`, `resource` or `scope` check; those fields are ignored. The URL rules still apply.
 - An error names the server and the program's exit and the first line of its stderr (redacted), never its stdout.
 - `eval-kit login` skips the server. `meta.json` records `auth: "command"` for it, never the command. `compare` still compares by URL.
-- With `env`, promptfoo gets the token as `<env>_TOKEN` for the whole run, and `eval` warns when it expires in less than 30 minutes. Without `env` the suite's own code gets its tokens.
-- `getToken(server, { cwd })` runs it for code inside promptfoo too, and returns `via: 'command'`. `expiresAt` is the JWT's `exp`, else the current time. Inside promptfoo the program sees only promptfoo's allow-listed environment (`PATH`, `HOME`, the locale and the kit's own variables), not the variables the kit itself had, so it should read anything else it needs from files.
+- With `env`, promptfoo gets the token as `<env>_TOKEN` for the whole run, and `eval` warns when it is a JWT that expires in less than 30 minutes. Without `env` the suite's own code gets its tokens.
+- `getToken(server, { cwd })` runs it for code inside promptfoo too, and returns `via: 'command'`. `expiresAt` is the JWT's `exp`; for a token that is not a JWT it is the current time, with `expiryUnknown: true`. Inside promptfoo the program sees only promptfoo's allow-listed environment (`PATH`, `HOME`, the locale and the kit's own variables), not the variables the kit itself had, so it should read anything else it needs from files.
 
 ## Install
 

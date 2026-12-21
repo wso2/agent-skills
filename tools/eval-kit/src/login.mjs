@@ -367,7 +367,8 @@ async function commandToken(server, { cwd = process.cwd(), timeoutMs = TIMEOUT_M
   if (!BEARER_TOKEN.test(token)) throw new LoginError(step, `${file} printed no token: stdout must be one token with no spaces`);
   const exp = jwtExp(token);
   if (typeof exp === 'number' && exp <= now()) throw new LoginError(step, `${file} printed a token that has expired`);
-  return { token, expiresAt: typeof exp === 'number' ? exp : now(), via: 'command' };
+  // A token that is not a JWT has no expiry the kit can read: expiresAt is then only the current time.
+  return typeof exp === 'number' ? { token, expiresAt: exp, via: 'command' } : { token, expiresAt: now(), via: 'command', expiryUnknown: true };
 }
 
 export async function getToken(server, { browser = true, openUrl = openInBrowser, minTtl = 60, force = false, stateDir = STATE_DIR, authServer, cwd, commandTimeoutMs } = {}) {

@@ -53,9 +53,11 @@ export interface TokenOptions {
 
 export interface Token {
   token: string;
-  /** For a tokenCommand: the JWT's exp, else the current time. */
+  /** For a tokenCommand: the JWT's exp, else the current time (and expiryUnknown). */
   expiresAt: number;
   via: 'cache' | 'refresh' | 'browser' | 'command';
+  /** Set when a tokenCommand printed a token that is not a JWT, so its expiry cannot be read. */
+  expiryUnknown?: true;
 }
 
 export class LoginError extends Error {

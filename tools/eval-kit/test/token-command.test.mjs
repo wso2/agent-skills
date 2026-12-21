@@ -77,8 +77,15 @@ test('getToken takes a token that is not a JWT, and runs the command again each 
   const name = script(d, 'count.mjs', `import fs from 'node:fs'; fs.appendFileSync('runs', 'x'); process.stdout.write('opaque-' + fs.readFileSync('runs', 'utf8').length);`);
   const first = await getToken(server([node, name]), { cwd: d });
   const second = await getToken(server([node, name]), { cwd: d });
-  assert.deepEqual([first.token, second.token, first.via], ['opaque-1', 'opaque-2', 'command']);
+  assert.deepEqual([first.token, second.token, first.via, first.expiryUnknown], ['opaque-1', 'opaque-2', 'command', true]);
   assert.ok(Math.abs(first.expiresAt - now()) <= 1);
+});
+
+test('a JWT from the command has a known expiry', async () => {
+  const d = dir();
+  const name = script(d, 'jwt.mjs', `process.stdout.write(${JSON.stringify(jwt(now() + 600))});`);
+  const r = await getToken(server([node, name]), { cwd: d });
+  assert.equal(r.expiryUnknown, undefined);
 });
 
 test('getToken refuses a failing, empty, spaced, oversized, expired or slow command without printing stdout', async () => {

@@ -329,11 +329,13 @@ async function commandToken(server, { cwd = process.cwd(), timeoutMs = TIMEOUT_M
     };
     // In its own process group, the program does not get the terminal's Ctrl-C. While it runs, a signal that stops
     // the kit stops the group too. The signal is sent again only if nothing else listens for it, so that the kit
-    // still ends as it would have, and a host that handles it (promptfoo, inside a provider) still decides.
+    // still ends as it would have, and a host that handles it (promptfoo, inside a provider) still decides. The
+    // listener goes first and counts the others before they run, as a one-time host handler removes itself.
     const onSignal = (sig) => {
+      const others = process.listenerCount(sig) > 0;
       stop();
       finish({ interrupted: sig });
-      if (process.listenerCount(sig) === 0) process.kill(process.pid, sig);
+      if (!others) process.kill(process.pid, sig);
     };
     const onExit = () => stop();
     const watch = process.platform !== 'win32';
@@ -358,7 +360,7 @@ async function commandToken(server, { cwd = process.cwd(), timeoutMs = TIMEOUT_M
       finish({ timedOut: true });
     }, timeoutMs);
     if (watch) {
-      for (const sig of STOP_SIGNALS) process.once(sig, onSignal);
+      for (const sig of STOP_SIGNALS) process.prependOnceListener(sig, onSignal);
       process.once('exit', onExit);
     }
     child.stdout.on('data', (b) => {

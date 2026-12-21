@@ -129,15 +129,16 @@ setTimeout(() => {}, 60000);`);
 });
 
 // A host process that asks getToken for a token from a program that never answers, and the program starts another
-// that never ends. Each writes its pid, so the test can check that a signal to the host stops both.
+// that never ends. Each writes its pid, so the test can check that a signal to the host stops both. grandchild.pid
+// is written last, so once it exists both do.
 const LOGIN = new URL('../src/login.mjs', import.meta.url).href;
 function hostScript(d, { handlesSignal }) {
   script(d, 'hang.mjs', `import { spawn } from 'node:child_process'; import fs from 'node:fs';
 const c = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { stdio: 'inherit' });
-fs.writeFileSync('grandchild.pid', String(c.pid)); fs.writeFileSync('program.pid', String(process.pid));
+fs.writeFileSync('program.pid', String(process.pid)); fs.writeFileSync('grandchild.pid', String(c.pid));
 setTimeout(() => {}, 60000);`);
   return script(d, 'host.mjs', `import { getToken } from ${JSON.stringify(LOGIN)};
-${handlesSignal ? "process.on('SIGINT', () => console.log('host handled SIGINT'));" : ''}
+${handlesSignal ? `process.${handlesSignal}('SIGINT', () => console.log('host handled SIGINT'));` : ''}
 try {
   await getToken({ name: 'fix', url: 'https://mcp.example.com/mcp', tokenCommand: [process.execPath, 'hang.mjs'] }, { cwd: process.cwd() });
 } catch (e) {
@@ -172,14 +173,16 @@ test('Ctrl-C on the kit stops the program and what it started, and still ends th
   assert.deepEqual(r.gone, [true, true]);
 });
 
-test('a host that handles SIGINT keeps running; getToken stops the program and fails', { skip: process.platform === 'win32' }, async () => {
-  const d = dir();
-  const r = await signalHost(d, hostScript(d, { handlesSignal: true }));
-  assert.equal(r.code, 0, r.out);
-  assert.match(r.out, /host handled SIGINT/);
-  assert.match(r.out, /fix tokenCommand: .* stopped: the kit got SIGINT/);
-  assert.deepEqual(r.gone, [true, true]);
-});
+for (const handler of ['on', 'once']) {
+  test(`a host that handles SIGINT (process.${handler}) keeps running; getToken stops the program and fails`, { skip: process.platform === 'win32' }, async () => {
+    const d = dir();
+    const r = await signalHost(d, hostScript(d, { handlesSignal: handler }));
+    assert.equal(r.code, 0, r.out);
+    assert.match(r.out, /host handled SIGINT/);
+    assert.match(r.out, /fix tokenCommand: .* stopped: the kit got SIGINT/);
+    assert.deepEqual(r.gone, [true, true]);
+  });
+}
 
 test('no signal listener is left behind after the command ends', async () => {
   const d = dir();

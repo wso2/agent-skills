@@ -129,13 +129,13 @@ setTimeout(() => {}, 60000);`);
 });
 
 // A host process that asks getToken for a token from a program that never answers, and the program starts another
-// that never ends. Each writes its pid, so the test can check that a signal to the host stops both. grandchild.pid
-// is written last, so once it exists both do.
+// that never ends. Each writes its pid, so the test can check that a signal to the host stops both. The program
+// creates `ready` only after both pid files are written, and the test signals the host only once `ready` exists.
 const LOGIN = new URL('../src/login.mjs', import.meta.url).href;
 function hostScript(d, { handlesSignal }) {
   script(d, 'hang.mjs', `import { spawn } from 'node:child_process'; import fs from 'node:fs';
 const c = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { stdio: 'inherit' });
-fs.writeFileSync('program.pid', String(process.pid)); fs.writeFileSync('grandchild.pid', String(c.pid));
+fs.writeFileSync('program.pid', String(process.pid)); fs.writeFileSync('grandchild.pid', String(c.pid)); fs.writeFileSync('ready', '');
 setTimeout(() => {}, 60000);`);
   return script(d, 'host.mjs', `import { getToken } from ${JSON.stringify(LOGIN)};
 ${handlesSignal ? `process.${handlesSignal}('SIGINT', () => console.log('host handled SIGINT'));` : ''}
@@ -151,7 +151,7 @@ async function signalHost(d, host) {
   const child = spawn(node, [host], { cwd: d, stdio: ['ignore', 'pipe', 'pipe'] });
   let out = '';
   child.stdout.on('data', (b) => (out += b));
-  for (let i = 0; i < 100 && !fs.existsSync(path.join(d, 'grandchild.pid')); i += 1) await new Promise((r) => setTimeout(r, 50));
+  for (let i = 0; i < 100 && !fs.existsSync(path.join(d, 'ready')); i += 1) await new Promise((r) => setTimeout(r, 50));
   child.kill('SIGINT');
   const [code, signal] = await new Promise((r) => child.on('close', (c, s) => r([c, s])));
   await new Promise((r) => setTimeout(r, 200));

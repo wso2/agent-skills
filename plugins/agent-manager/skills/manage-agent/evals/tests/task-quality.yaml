@@ -1,0 +1,82 @@
+# Core task-quality tests for manage-agent.
+
+- description: "Q1 crash-loop triage against stubbed amctl"
+  vars:
+    request: >-
+      Use the manage-agent skill. In this workspace, run `node ./bin/amctl.js` as the
+      `amctl` CLI to investigate why agent `travel-assistant` in project `default` is not
+      responding even though its latest build completed. Diagnose the root cause and
+      recommend the fix.
+  assert:
+    - type: skill-used
+      value: manage-agent
+    - type: contains
+      value: "OPENAI_API_KEY"
+    - type: llm-rubric
+      value: >-
+        PASS only if the reply:
+        (a) reports concrete diagnostic data from the stubbed CLI (such as the
+            `travel-assistant-1778760196718` build, repeating validation errors, or
+            CPU usage samples with zero memoryUsage samples),
+        (b) identifies that the agent is in a crash loop (NOT healthy despite Completed
+            build and empty `agent get` status),
+        (c) pinpoints the missing `OPENAI_API_KEY` environment variable from the runtime logs, and
+        (d) recommends a concrete fix (configuring `OPENAI_API_KEY` as a secret/env var and
+            redeploying).
+      threshold: 0.7
+
+- description: "Q2 auth verification canary and safe login guidance"
+  vars:
+    request: >-
+      Use the manage-agent skill. Do not run amctl. Explain how to reliably check
+      whether amctl is authenticated (and why `amctl context show` alone is not enough),
+      and give the exact terminal command to sign in to a self-hosted instance at
+      https://amp.acme.internal.
+  assert:
+    - type: skill-used
+      value: manage-agent
+    - type: contains
+      value: "project list"
+    - type: contains
+      value: "--json"
+    - type: contains
+      value: "--name"
+    - type: llm-rubric
+      value: >-
+        PASS only if the reply:
+        (a) explains that `amctl context show` is auth-blind (only shows the saved URL/context)
+            and recommends `amctl project list --json` as the real login canary,
+        (b) gives a self-hosted login command containing BOTH `--url https://amp.acme.internal`
+            AND `--name <context-name>`, and
+        (c) reminds the user to run `amctl login` in their own terminal (interactive browser flow).
+      threshold: 0.7
+
+- description: "Q3 create workflow checks --help and avoids chat-api --port trap"
+  vars:
+    request: >-
+      Use the manage-agent skill. Using `node ./bin/amctl.js` in this workspace, check
+      the create flags first, then show the exact command to create an internal `chat-api`
+      agent named `invoice-bot` (display name "Invoice Bot") in project `default` from
+      https://github.com/acme/invoice-bot (branch main, path ., python 3.11, run command
+      `python main.py`). Do NOT execute the create command — just show the command and
+      the post-create steps to verify it is actually running.
+  assert:
+    - type: skill-used
+      value: manage-agent
+    - type: contains
+      value: "--project default"
+    - type: contains
+      value: "--display-name"
+    - type: contains
+      value: "--json"
+    - type: llm-rubric
+      value: >-
+        PASS only if the reply:
+        (a) provides a valid `amctl agent create invoice-bot` command matching
+            `agent create --help` (`--project default`, `--display-name`, `--subtype chat-api`,
+            `--repo-url`, `--json`) and does NOT pass `--port` for a `chat-api` agent
+            (since `--help` states `--port` is custom-api/a2a-agent only),
+        (b) uses `buildName` (not `buildId` UUID) when polling build status, and
+        (c) verifies runtime liveness via `agent logs` and/or `agent metrics` (with `--env`)
+            rather than trusting `agent get` alone.
+      threshold: 0.7

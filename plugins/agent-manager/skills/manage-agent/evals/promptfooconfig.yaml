@@ -1,0 +1,53 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+
+# Eval suite for the "manage-agent" skill. The agent SDK discovers it from the
+# fixture workspace and runs it as a real skill (see EVALS.md at the repo root).
+#
+# Run from this directory:
+#   npm install
+#   npm run eval    # copies the live skill into fixtures/workspace, then runs promptfoo
+#   npm run view
+#
+# Requires Node >= 22.22 and Codex login (`codex` once; no API key needed locally).
+# Set OPENAI_API_KEY only where no interactive login exists (CI).
+
+description: "manage-agent skill evals"
+
+# Built-in OTel tracing (no external collector). View per-result under the 🔎
+# icon -> Trace Timeline.
+tracing:
+  enabled: true
+  otlp:
+    http:
+      enabled: true
+      port: 4318
+      host: 127.0.0.1
+      acceptFormats: ["json", "protobuf"]
+
+prompts:
+  - "{{request}}"
+
+providers:
+  - id: openai:codex-sdk
+    label: manage-agent-codex
+    config:
+      model: gpt-5.5
+      working_dir: ./fixtures/workspace   # Codex discovers .agents/skills/
+      sandbox_mode: read-only
+      skip_git_repo_check: true
+      enable_streaming: true              # capture Codex steps as spans
+
+defaultTest:
+  options:
+    disableVarExpansion: true
+    provider:
+      id: openai:codex-sdk
+      label: grader
+      config:
+        model: gpt-5.5
+        sandbox_mode: read-only
+        skip_git_repo_check: true
+
+tests:
+  - file://tests/triggering.yaml
+  - file://tests/task-quality.yaml

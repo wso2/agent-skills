@@ -74,7 +74,7 @@ Where nobody can sign in in a browser, such as a CI job or a Kubernetes Job that
 { "servers": [{ "name": "agent-platform", "tokenCommand": ["./scripts/job-token", "agent-platform"] }] }
 ```
 
-- Every command that needs the server's token (`eval` before and after the run, `tools`, `doctor`) runs the program, without a shell, in the suite folder, and uses what it prints on stdout as the bearer token. It must exit 0 within 30 s and print one token, at most 64 KiB, with no spaces. On a timeout or more output, the kit stops the program and everything it started (its process group, except on Windows).
+- Every command that needs the server's token (`eval` before and after the run, `tools`, `doctor`) runs the program, without a shell, in the suite folder, and uses what it prints on stdout as the bearer token. It must exit 0 within 30 s and print one token, at most 64 KiB, with no spaces. On a timeout or more output, the kit stops the program and everything it started (its process group, except on Windows). So does Ctrl-C, or another signal that stops the kit (`SIGINT`, `SIGTERM`, `SIGHUP`), while the program runs.
 - Nothing is cached and nothing is refreshed: the program runs each time a token is needed, so it can hand out a fresh one.
 - No sign-in, so no resource metadata, `authServer`, `resource` or `scope` check; those fields are ignored. The URL rules still apply.
 - An error names the server and the program's exit and the first line of its stderr (redacted), never its stdout.

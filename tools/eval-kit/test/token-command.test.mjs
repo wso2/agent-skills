@@ -128,6 +128,68 @@ setTimeout(() => {}, 60000);`);
   }
 });
 
+// A host process that asks getToken for a token from a program that never answers, and the program starts another
+// that never ends. Each writes its pid, so the test can check that a signal to the host stops both.
+const LOGIN = new URL('../src/login.mjs', import.meta.url).href;
+function hostScript(d, { handlesSignal }) {
+  script(d, 'hang.mjs', `import { spawn } from 'node:child_process'; import fs from 'node:fs';
+const c = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { stdio: 'inherit' });
+fs.writeFileSync('grandchild.pid', String(c.pid)); fs.writeFileSync('program.pid', String(process.pid));
+setTimeout(() => {}, 60000);`);
+  return script(d, 'host.mjs', `import { getToken } from ${JSON.stringify(LOGIN)};
+${handlesSignal ? "process.on('SIGINT', () => console.log('host handled SIGINT'));" : ''}
+try {
+  await getToken({ name: 'fix', url: 'https://mcp.example.com/mcp', tokenCommand: [process.execPath, 'hang.mjs'] }, { cwd: process.cwd() });
+} catch (e) {
+  console.log(e.message);
+}`);
+}
+
+async function signalHost(d, host) {
+  const { spawn } = await import('node:child_process');
+  const child = spawn(node, [host], { cwd: d, stdio: ['ignore', 'pipe', 'pipe'] });
+  let out = '';
+  child.stdout.on('data', (b) => (out += b));
+  for (let i = 0; i < 100 && !fs.existsSync(path.join(d, 'grandchild.pid')); i += 1) await new Promise((r) => setTimeout(r, 50));
+  child.kill('SIGINT');
+  const [code, signal] = await new Promise((r) => child.on('close', (c, s) => r([c, s])));
+  await new Promise((r) => setTimeout(r, 200));
+  const gone = ['program.pid', 'grandchild.pid'].map((f) => {
+    try {
+      process.kill(Number(fs.readFileSync(path.join(d, f), 'utf8')), 0);
+      return false;
+    } catch (e) {
+      return e.code === 'ESRCH';
+    }
+  });
+  return { code, signal, out, gone };
+}
+
+test('Ctrl-C on the kit stops the program and what it started, and still ends the kit', { skip: process.platform === 'win32' }, async () => {
+  const d = dir();
+  const r = await signalHost(d, hostScript(d, { handlesSignal: false }));
+  assert.deepEqual([r.code, r.signal], [null, 'SIGINT'], r.out);
+  assert.deepEqual(r.gone, [true, true]);
+});
+
+test('a host that handles SIGINT keeps running; getToken stops the program and fails', { skip: process.platform === 'win32' }, async () => {
+  const d = dir();
+  const r = await signalHost(d, hostScript(d, { handlesSignal: true }));
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /host handled SIGINT/);
+  assert.match(r.out, /fix tokenCommand: .* stopped: the kit got SIGINT/);
+  assert.deepEqual(r.gone, [true, true]);
+});
+
+test('no signal listener is left behind after the command ends', async () => {
+  const d = dir();
+  const name = script(d, 'ok.mjs', `process.stdout.write('opaque');`);
+  const before = ['SIGINT', 'SIGTERM', 'SIGHUP', 'exit'].map((e) => process.listenerCount(e));
+  await getToken(server([node, name]), { cwd: d });
+  await assert.rejects(getToken(server([node, script(d, 'fail.mjs', 'process.exit(1)')]), { cwd: d }));
+  assert.deepEqual(['SIGINT', 'SIGTERM', 'SIGHUP', 'exit'].map((e) => process.listenerCount(e)), before);
+});
+
 test('the legacy single-server form takes a top-level tokenCommand', () => {
   const d = dir();
   fs.writeFileSync(path.join(d, 'suite.json'), JSON.stringify({ server: 'fix', clientId: 'c', callbackPort: 1, url: 'https://a.example.com/mcp' }));
